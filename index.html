@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795865436276"
+  var V = "1795865593768"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -69,6 +69,11 @@ html,body{min-height:100vh;min-height:100lvh}
 .chr .w b{display:block;font-weight:400;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chr .w s{display:block;text-decoration:none;font-size:15px;color:var(--sub)}
 .chr .x{font-size:15px;color:var(--sub);flex:none}
+.mrow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;border-top:1px solid var(--line)}
+.mrow .mm{width:48px;display:flex;align-items:center;gap:6px;font-size:15px;color:var(--sub);flex:none}
+.mrow .mt{flex:1;min-width:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .mt.r{text-align:right}
+.mrow .msc{width:44px;text-align:center;font-size:17px;flex:none}
 .plr{padding:12px 0;border-top:1px solid var(--line)}
 .plr .a{display:flex;justify-content:space-between;align-items:baseline;font-size:17px}
 .plr .b{display:flex;justify-content:space-between;font-size:15px;color:var(--sub);margin-top:2px}
@@ -285,7 +290,7 @@ function openProfile(did){
 function setTop(){ var on = STACK.length > 1; $("wheel").classList.toggle("gone", on); $("reader").style.visibility = on ? "hidden" : ""; $("back").classList.toggle("on", on); document.querySelector(".top").classList.toggle("on", on) }
 
 // ----- Match: Arsenal, data från ESPN -----
-var MATCH = null, MSEG = 0, MPOLL = 0, MBARPOLL = 0
+var MSEG = 0, MPOLL = 0, MBARPOLL = 0
 var LEAGUES = ["eng.1", "uefa.champions", "eng.fa", "eng.league_cup"]
 var ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/"
 function jget(u){ return fetch(u, { cache: "no-store" }).then(function(r){ return r.json() }) }
@@ -326,53 +331,73 @@ function statOf(sum, name, i){
   var s = t && (t.statistics || []).filter(function(x){ return x.name === name })[0]
   return s ? parseFloat(s.displayValue) || 0 : 0
 }
-// Hitta Arsenals match: pågår, nyss slut (12 h) eller börjar inom en timme
-function findMatch(){
-  var now = Date.now(), best = null
-  return Promise.all(LEAGUES.map(function(lg){
-    return Promise.all([
-      jget(ESPN + lg + "/teams/359/schedule?fixture=true").catch(function(){ return {} }),
-      jget(ESPN + lg + "/teams/359/schedule").catch(function(){ return {} }),
-    ]).then(function(rs){
-      rs.forEach(function(r){ (r.events || []).forEach(function(e){
-        var t = new Date(e.date).getTime(), st = e.competitions && e.competitions[0].status && e.competitions[0].status.type
-        var state = st ? st.state : ""
-        var ok = state === "in" || (state === "post" && now - t < 14 * 3600e3) || (state === "pre" && t - now < 3600e3 && t > now - 3600e3)
-        if (!ok) return
-        var score = state === "in" ? 3 : state === "pre" ? 2 : 1
-        if (!best || score > best.score || (score === best.score && t > best.t)) best = { id: e.id, lg: lg, t: t, state: state, score: score }
-      }) })
+// Alla Premier League-matcher: pågår, börjar inom en timme eller slutade för högst tre timmar sedan
+var PL = []
+function findPL(){
+  var now = Date.now()
+  return jget(ESPN + "eng.1/scoreboard").then(function(r){
+    PL = (r.events || []).map(function(e){
+      var c = e.competitions[0], st = c.status, cs = c.competitors.slice().sort(function(x){ return x.homeAway === "home" ? -1 : 1 })
+      return { id: e.id, lg: "eng.1", t: new Date(e.date).getTime(), state: st.type.state, st: st, h: cs[0], a: cs[1] }
+    }).filter(function(m){
+      return m.state === "in" || (m.state === "pre" && m.t - now < 3600e3) || (m.state === "post" && now - m.t < 5 * 3600e3)
+    }).sort(function(x, y){
+      var o = { "in": 0, "pre": 1, "post": 2 }
+      return (o[x.state] - o[y.state]) || (x.t - y.t)
     })
-  })).then(function(){ return best })
+    return PL
+  })
 }
 function loadSummary(m){ return jget(ESPN + m.lg + "/summary?event=" + m.id) }
 function minuteOf(st){
   if (!st) return ""
   var ty = st.type || {}
-  if (ty.state === "pre") return new Date(MATCH.t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })
+  if (ty.state === "pre") return st.__t ? new Date(st.__t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) : (ty.shortDetail || "")
   if (ty.state === "post") return "Slut"
   return ty.shortDetail === "HT" ? "Halvtid" : (st.displayClock || ty.shortDetail || "")
 }
 function abbr(c){ return (c.team && (c.team.abbreviation || c.team.shortDisplayName)) || "" }
+function isArs(m){ return m.h.team.id === "359" || m.a.team.id === "359" }
 function matchBar(){
   var el = $("mbar"); if (!el) return
-  findMatch().then(function(m){
-    MATCH = m
-    if (!m){ el.innerHTML = ""; return }
-    return loadSummary(m).then(function(sum){
-      var tm = teamsOf(sum); if (!tm) return
-      var sh = shotsOf(sum), xa = 0
-      var ars = tm.h.team.id === "359" ? tm.h.team.displayName : tm.a.team.displayName
-      sh.forEach(function(s){ if (s.team === ars) xa += s.xg })
-      var live = tm.st.type.state === "in"
-      el.innerHTML = (live ? '<i class="live"></i>' : "") + '<span class="mm">' + escH(minuteOf(tm.st)) + '</span>' +
-        '<span class="ms">' + escH(abbr(tm.h)) + '  ' + (m.state === "pre" ? "" : escH(tm.h.score) + '  ' + escH(tm.a.score) + '  ') + escH(abbr(tm.a)) + '</span>' +
-        (m.state === "pre" ? "" : '<span class="mx">xG ' + nf(xa, 1) + '</span>')
-    })
+  findPL().then(function(list){
+    if (!list.length){ el.innerHTML = ""; return }
+    var live = list.filter(function(m){ return m.state === "in" })
+    var top = list.filter(isArs)[0] || list[0]
+    top.st.__t = top.t
+    var rest = list.length - 1
+    el.innerHTML = (live.length ? '<i class="live"></i>' : "") + '<span class="mm">' + escH(minuteOf(top.st)) + '</span>' +
+      '<span class="ms">' + escH(abbr(top.h)) + '  ' + (top.state === "pre" ? "" : escH(top.h.score) + '  ' + escH(top.a.score) + '  ') + escH(abbr(top.a)) + '</span>' +
+      '<span class="mx">' + (rest ? "+" + rest : "") + '</span>'
   }).catch(function(){})
+}
+function listH(){
+  if (!PL.length) return '<div class="empty">Inga matcher just nu</div>'
+  var h = '<div class="sec" style="margin-top:8px">Premier League</div>'
+  PL.forEach(function(m, i){
+    m.st.__t = m.t
+    h += '<button class="mrow" data-mi="' + i + '"><span class="mm">' + (m.state === "in" ? '<i class="live"></i>' : "") + escH(minuteOf(m.st)) + '</span>' +
+      '<span class="mt r">' + escH(m.h.team.shortDisplayName || m.h.team.displayName) + '</span>' +
+      '<span class="msc">' + (m.state === "pre" ? "" : escH(m.h.score) + '  ' + escH(m.a.score)) + '</span>' +
+      '<span class="mt">' + escH(m.a.team.shortDisplayName || m.a.team.displayName) + '</span></button>'
+  })
+  return h
+}
+function openList(){
+  var v = pushView("Matcher", listH())
+  delete v.dataset.wait
+  var poll = setInterval(function(){
+    if (!v.isConnected){ clearInterval(poll); return }
+    if (!document.hidden) findPL().then(function(){ if (v.isConnected){ var y = v.scrollTop; v.innerHTML = listH(); v.scrollTop = y } })
+  }, 30000)
+  v.addEventListener("click", function(e){
+    var b = e.target.closest("[data-mi]"); if (!b) return
+    var m = PL[parseInt(b.dataset.mi)]; if (m) openMatch(m)
+  })
 }
 function matchH(sum){
   var tm = teamsOf(sum); if (!tm) return '<div class="empty">Ingen matchdata än</div>'
+  if (sum.__t) tm.st.__t = sum.__t
   var sh = shotsOf(sum), live = tm.st.type.state === "in"
   var H = tm.h.team.displayName, A = tm.a.team.displayName
   var xh = 0, xa = 0, bh = 0, ba = 0
@@ -410,13 +435,13 @@ function matchH(sum){
   }
   return h
 }
-function openMatch(){
-  if (!MATCH) return
+function openMatch(m){
+  if (!m) return
   var v = pushView("Match", '<div class="empty">…</div>')
-  var m = MATCH
   function load(){
     loadSummary(m).then(function(sum){
       if (!v.isConnected) return
+      sum.__t = m.t
       v.__sum = sum
       var y = v.scrollTop; v.innerHTML = matchH(sum); v.scrollTop = y
       delete v.dataset.wait
@@ -502,7 +527,7 @@ document.addEventListener("click", function(e){
     e.preventDefault(); return
   }
   if (e.target.closest("#topbtn")){ toTop(); return }
-  if (e.target.closest("#mbar")){ openMatch(); return }
+  if (e.target.closest("#mbar")){ PL.length === 1 ? openMatch(PL[0]) : openList(); return }
   if (e.target.closest("#lb")){ $("lb").classList.remove("open"); setTimeout(function(){ $("lbi").style.backgroundImage = "" }, 250); return }
   if ((b = e.target.closest("[data-play]"))){ playVideo(b); return }
   if ((b = e.target.closest("[data-full]"))){ $("lbi").style.backgroundImage = 'url("' + b.dataset.full + '")'; $("lb").classList.add("open"); return }
