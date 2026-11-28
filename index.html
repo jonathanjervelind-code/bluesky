@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795875887471"
+  var V = "1795876073349"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -32,7 +32,9 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;text
 /* iOS-hemskärmsappar räknar höjden utan statusraden, så botten tog slut för tidigt. lvh är hela skärmen. */
 html,body{min-height:100vh;min-height:100lvh}
 .view,.sheet,#lb{bottom:auto;height:100vh;height:100lvh}
-#reader{bottom:auto;height:calc(100lvh - env(safe-area-inset-top) - 48px)}
+#reader{bottom:auto;height:calc(100lvh - env(safe-area-inset-top) - 66px)}
+/* Alla sidor börjar på samma höjd */
+.view>:first-child,.view>:first-child>:first-child,#rin>:first-child{margin-top:0 !important;padding-top:0 !important}
 /* Delar och nyheter */
 #secs{display:flex;gap:24px;padding:0 0 8px;font-size:15px}
 #secs button{color:var(--sub);padding:0;transition:color .15s}
@@ -51,7 +53,7 @@ html,body{min-height:100vh;min-height:100lvh}
 @media (prefers-color-scheme: light){:root{--pl:#dcdcda}}
 .mv,#note{font-family:ui-serif,"New York",Charter,Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
 .mv button{font:inherit;color:inherit;text-align:left}
-#note{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 48px);z-index:6;background:var(--panel);border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.12);opacity:0;transform:translateY(-16px);pointer-events:none;transition:opacity .3s,transform .4s cubic-bezier(.2,.8,.2,1)}
+#note{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 66px);z-index:6;background:var(--panel);border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.12);opacity:0;transform:translateY(-16px);pointer-events:none;transition:opacity .3s,transform .4s cubic-bezier(.2,.8,.2,1)}
 #note.on{opacity:1;transform:none;pointer-events:auto}
 #note .nt{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub)}
 #note .nn{font-size:17px;margin-top:4px}
@@ -69,7 +71,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .mrow .tr span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mrow .tr.lo{color:var(--sub)}
 .mv .more{display:block;width:100%;padding:14px 0;border-top:1px solid var(--line);font-size:15px;color:var(--sub)}
-.view.mv{padding-top:calc(env(safe-area-inset-top) + 78px)}
+
 .view.mv.wh{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 .view.mv.wm{height:auto;bottom:calc(env(safe-area-inset-bottom) + 274px);padding-bottom:16px}
 .wt{font-size:15px;color:var(--sub);margin-bottom:4px}
@@ -111,13 +113,13 @@ html,body{min-height:100vh;min-height:100lvh}
 .plr .b{display:block;font-size:15px;color:var(--sub);margin:2px 0 0 32px}
 .plr .lw{display:block;margin:8px 0 0 22px}
 .plr .lw i{display:block;height:3px}
-.view.root{padding-top:calc(env(safe-area-inset-top) + 48px)}
+.view.root{padding-top:calc(env(safe-area-inset-top) + 66px)}
 .bar{position:relative;height:44px;display:flex;align-items:center;justify-content:center}
 .bar .l{font-size:15px;color:var(--sub)}
 .back{position:absolute;left:12px;top:0;width:44px;height:44px;opacity:0;pointer-events:none;transition:opacity .2s}
 .back.on{opacity:1;pointer-events:auto}
 .back::before{content:"";position:absolute;left:10px;top:16px;width:11px;height:11px;border-left:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);transform:rotate(45deg)}
-.view{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 58px) 20px calc(env(safe-area-inset-bottom) + 40px);background:var(--bg);transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .38s cubic-bezier(.2,.8,.2,1);will-change:transform;touch-action:pan-y}
+.view{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 66px) 20px calc(env(safe-area-inset-bottom) + 40px);background:var(--bg);transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .38s cubic-bezier(.2,.8,.2,1);will-change:transform;touch-action:pan-y}
 .view.off{transform:translateX(100%)}
 .view.under{transform:translateX(-28%);opacity:.35}
 .view.drag{transition:none}
@@ -169,7 +171,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .grab{width:36px;height:4px;border-radius:2px;background:var(--grab);margin:4px auto 12px}
 .opt{display:block;width:100%;height:56px;font-size:17px;box-shadow:inset 0 -1px 0 var(--line)}
 .opt:last-child{box-shadow:none}
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);z-index:6;transform:translate(-50%,-8px);background:var(--toast);padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 66px);z-index:6;transform:translate(-50%,-8px);background:var(--toast);padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 /* Hjulet */
 #wheel{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:4;width:240px;height:240px;margin-left:-120px;border-radius:50%;background:var(--glass);
@@ -199,12 +201,12 @@ html,body{min-height:100vh;min-height:100lvh}
 #one{position:absolute;left:50%;top:50%;width:21.4px;height:21.4px;margin:-10.7px;background:var(--fg);opacity:.85;transition:opacity .2s}
 #wheel.big #one{opacity:0}
 .view.root{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
-#pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 18px);z-index:4;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--fg);opacity:0;transform:scale(1)}
-#pull.sub{top:calc(env(safe-area-inset-top) + 66px)}
+#pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 34px);z-index:4;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--fg);opacity:0;transform:scale(1)}
+#pull.sub{top:calc(env(safe-area-inset-top) + 34px)}
 #pull.armed{transform:scale(1.8);transition:transform .18s cubic-bezier(.34,1.8,.64,1)}
 #pull.pop{opacity:0 !important;transform:scale(3.2);transition:transform .3s ease-out,opacity .3s ease-out}
 .view.spring{transition:transform .55s cubic-bezier(.34,1.45,.64,1) !important}
-#reader{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 48px);bottom:0;overflow:hidden;z-index:1;display:none}
+#reader{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 66px);bottom:0;overflow:hidden;z-index:1;display:none}
 body.reading #reader{display:block}
 #reader{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .38s cubic-bezier(.2,.8,.2,1)}
 #reader.drag{transition:none}
@@ -611,6 +613,13 @@ function rowH(m, i){
     '<span class="tr' + (loA ? " lo" : "") + '"><span>' + escH(m.a.team.displayName) + '</span><span>' + (pre ? "" : escH(m.a.score)) + '</span></span></span></span>'
 }
 var MBYID = {}
+// Länkar som skickar vidare till en annan app (t.ex. NYT) lämnar annars en tom webbruta kvar i appen.
+// När appen syns igen stängs den rutan, så du kommer tillbaka till där du var.
+var EXTW = null
+function closeExt(){ if (EXTW){ try { EXTW.close() } catch (e) {} EXTW = null } }
+document.addEventListener("visibilitychange", function(){ if (!document.hidden) setTimeout(closeExt, 300) })
+window.addEventListener("pageshow", function(){ setTimeout(closeExt, 300) })
+window.addEventListener("focus", function(){ setTimeout(closeExt, 300) })
 var FBWRAP = false
 function rowsH(list){ return list.map(function(m){ MBYID[m.lg + ":" + m.id] = m; var r = rowH(m, m.lg + ":" + m.id); return FBWRAP ? '<div class="p fb">' + r + '</div>' : r }).join("") }
 function listH(){
@@ -880,7 +889,7 @@ document.addEventListener("click", function(e){
   var b
   if ((b = e.target.closest("[data-open]"))){
     // Webbappen: öppna i samma tryck, annars blir appen en tom sida när man kommer tillbaka
-    if (location.protocol.indexOf("http") === 0){ window.open(b.dataset.open, "_blank", "noopener"); return }
+    if (location.protocol.indexOf("http") === 0){ EXTW = window.open(b.dataset.open, "_blank"); return }
     send("open:" + b.dataset.open); return
   }
   if ((b = e.target.closest("[data-profile]"))){ openProfile(b.dataset.profile); return }
