@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795876073349"
+  var V = "1795876430110"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -36,6 +36,10 @@ html,body{min-height:100vh;min-height:100lvh}
 /* Alla sidor börjar på samma höjd */
 .view>:first-child,.view>:first-child>:first-child,#rin>:first-child{margin-top:0 !important;padding-top:0 !important}
 /* Delar och nyheter */
+.td{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 10px 1px 0;vertical-align:middle}
+.mrow .tr.lo .td{opacity:.45}
+#rin .sec.fbs{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:15px;color:var(--sub);margin:24px 0 10px}
+#rin>.sec.fbs:first-child{margin-top:0}
 #secs{display:flex;gap:24px;padding:0 0 8px;font-size:15px}
 #secs button{color:var(--sub);padding:0;transition:color .15s}
 #secs button.on{color:var(--fg)}
@@ -73,7 +77,8 @@ html,body{min-height:100vh;min-height:100lvh}
 .mv .more{display:block;width:100%;padding:14px 0;border-top:1px solid var(--line);font-size:15px;color:var(--sub)}
 
 .view.mv.wh{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
-.view.mv.wm{height:auto;bottom:calc(env(safe-area-inset-bottom) + 274px);padding-bottom:16px}
+.view.mv.wm{overflow:hidden}
+.wbox{height:calc(100lvh - env(safe-area-inset-top) - 66px - env(safe-area-inset-bottom) - 274px);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .wt{font-size:15px;color:var(--sub);margin-bottom:4px}
 .mh{padding:0 0 24px}
 .mh .ms{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub);margin-bottom:14px}
@@ -127,7 +132,10 @@ html,body{min-height:100vh;min-height:100lvh}
 .p.big{padding:12px 0 24px}
 .row{display:flex;align-items:flex-start;gap:12px}
 .who{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
-.tag{font-size:15px;line-height:22px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;flex:none}
+.tag{font-size:15px;line-height:22px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;flex:none;display:flex;align-items:center;gap:6px}
+.tag .rp{width:15px;height:15px;flex:none}
+.ctx{display:block;width:100%;text-align:left;margin-top:12px;font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:15px;line-height:1.35;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ctx b{font-family:-apple-system,system-ui,sans-serif;font-weight:400;color:var(--fg);margin-right:6px}
 .av{width:32px;height:32px;border-radius:50%;background:var(--av) center/cover no-repeat;flex:none}
 .big .av{width:44px;height:44px}
 .who .n{font-size:17px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -265,11 +273,13 @@ function embedH(e){
 function postH(p, big){
   if (!p) return ""
   PD[p.uri] = p; AU[p.did] = { name: p.name, handle: p.handle, avatar: p.avatar }
-  var tag = p.repost ? (p.repost === p.name ? 'Delad' : 'Delad av ' + escH(p.repost)) : p.replyTo ? 'Svar till ' + escH(p.replyTo.replace(/.bsky.social$/, "")) : ""
+  // Delat: en liten ikon och vem som delade. Svar: själva inlägget det svarar på, kort, ovanför.
+  var tag = p.repost ? '<svg class="rp" viewBox="0 0 16 16"><path d="M3 6.5V5.2C3 4.5 3.5 4 4.2 4H12l-2-2M13 9.5v1.3c0 .7-.5 1.2-1.2 1.2H4l2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>' + escH(p.repost) : ""
   return '<div class="p' + (big ? ' big' : '') + '" data-uri="' + escH(p.uri) + '"><div class="row">' +
     '<button class="who" data-profile="' + escH(p.did) + '"><span class="av"' + bg(p.avatar) + '></span><span style="min-width:0">' +
     '<div class="n">' + escH(p.name) + '</div><div class="h">' + (big ? '@' + escH(p.handle) : escH(p.time)) + '</div></span></button>' +
     (tag ? '<span class="tag">' + tag + '</span>' : '') + '</div>' +
+    (p.parent && !big ? '<button class="ctx" data-post="' + escH(p.parent.uri) + '"><b>' + escH(p.parent.name) + '</b>' + escH(p.parent.text) + '</button>' : '') +
     '<div class="txt">' + txtH(p) + '</div>' + embedH(p.embed) +
     (big ? '<div class="rc">' + escH(p.full) + '</div>' : p.replies ? '<div class="rc">' + p.replies + (p.replies === 1 ? ' svar' : ' svar') + '</div>' : '') + '</div>'
 }
@@ -334,7 +344,7 @@ function openProfile(did){
 function setTop(){ var on = STACK.length > 1, cw = on && current().el.__wheel; $("wheel").classList.toggle("gone", on && !cw); $("wheel").classList.toggle("big", (cw && MWM) || (!on && WB)); if (cw && current().el.__wheelDots) current().el.__wheelDots(); else if (!on && STACK.length) ring(); $("reader").style.visibility = on ? "hidden" : ""; $("back").classList.toggle("on", on); document.querySelector(".top").classList.toggle("on", on) }
 
 // ----- Match: Arsenal, data från ESPN -----
-var MWM = false, MSEG = 0, MPORDER = [], SHOTS = [], MORDER = [], MSEL = -1, MPL = "", MPOLL = 0, MBARPOLL = 0
+var MWM = false, WCNT = 0, MSEG = 0, MPORDER = [], SHOTS = [], MORDER = [], MSEL = -1, MPL = "", MPOLL = 0, MBARPOLL = 0
 var LEAGUES = ["eng.1", "uefa.champions", "eng.fa", "eng.league_cup"]
 var ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/"
 function jget(u){ return fetch(u, { cache: "no-store" }).then(function(r){ return r.json() }) }
@@ -402,8 +412,10 @@ function soften(c){
   if (h > 35 && h < 75) h -= 10
   return "hsl(" + Math.round(h) + "," + Math.round(s * 100) + "%," + Math.round(Math.min(l, 0.46) * 100) + "%)"
 }
+var TC = {}; try { TC = JSON.parse(localStorage.getItem("bsky:tc") || "{}") } catch (e) {}
 function tcol(team){
-  var c = hex(team && team.color), a = hex(team && team.alternateColor)
+  var k = team && TC[team.id]
+  var c = hex(team && team.color) || hex(k && k[0]), a = hex(team && team.alternateColor) || hex(k && k[1])
   if (!c) return "var(--sub)"
   var L = lum(c)
   if (DARK) return "#" + (L < 0.12 && a ? a : c)
@@ -451,7 +463,10 @@ var COMPS = [{ lg: "eng.1", name: "Premier League" }, { lg: "uefa.champions", na
 var ALLM = null, ROWS = []
 function ev2m(e, lg){
   var c = e.competitions[0], st = c.status, cs = c.competitors.slice().sort(function(x){ return x.homeAway === "home" ? -1 : 1 })
-  cs.forEach(function(x){ if (x.score && typeof x.score === "object") x.score = x.score.displayValue != null ? x.score.displayValue : String(x.score.value) })
+  cs.forEach(function(x){
+    if (x.score && typeof x.score === "object") x.score = x.score.displayValue != null ? x.score.displayValue : String(x.score.value)
+    if (x.team && x.team.color && !TC[x.team.id]) TC[x.team.id] = [x.team.color, x.team.alternateColor || ""]
+  })
   return { id: e.id, lg: lg, t: new Date(e.date).getTime(), state: st.type.state, st: st, h: cs[0], a: cs[1] }
 }
 function loadAll(){
@@ -471,6 +486,11 @@ function loadAll(){
     var live = am.filter(function(m){ return m.state === "in" })
     var next = am.filter(function(m){ return m.state === "pre" && m.t > now - 3 * 3600e3 }).sort(function(x, y){ return x.t - y.t })
     ALLM = { comps: comps, ars: live.concat(past.slice(0, 1), next.slice(0, 1)), all: am }
+    var miss = {}; am.forEach(function(m){ [m.h, m.a].forEach(function(c){ if (c.team && !TC[c.team.id]) miss[c.team.id] = m.lg }) })
+    var ids = Object.keys(miss)
+    if (ids.length) return Promise.all(ids.map(function(id){ return jget(ESPN + miss[id] + "/teams/" + id).then(function(j){ var t = j.team || {}; if (t.color) TC[id] = [t.color, t.alternateColor || ""] }).catch(function(){}) }))
+      .then(function(){ try { localStorage.setItem("bsky:tc", JSON.stringify(TC)) } catch (e) {} return ALLM })
+    try { localStorage.setItem("bsky:tc", JSON.stringify(TC)) } catch (e) {}
     return ALLM
   })
 }
@@ -609,8 +629,8 @@ function rowH(m, i){
   var loH = post && hs < as, loA = post && as < hs, pre = m.state === "pre"
   var when = m.state === "in" ? '<i class="live"></i>' + escH(minuteOf(m.st)) : pre ? (sameDay(m.t) ? "" : escH(tomorrow(m.t) ? "i morgon" : dateS(m.t)) + "<br>") + timeS(m.t) : escH(sameDay(m.t) ? "Slut" : dateS(m.t))
   return '<span class="mrow"' + (i != null ? ' data-mi="' + i + '"' : "") + '><span class="mm">' + when + '</span><span class="tt">' +
-    '<span class="tr' + (loH ? " lo" : "") + '"><span>' + escH(m.h.team.displayName) + '</span><span>' + (pre ? "" : escH(m.h.score)) + '</span></span>' +
-    '<span class="tr' + (loA ? " lo" : "") + '"><span>' + escH(m.a.team.displayName) + '</span><span>' + (pre ? "" : escH(m.a.score)) + '</span></span></span></span>'
+    '<span class="tr' + (loH ? " lo" : "") + '"><span><i class="td" style="background:' + tcol(m.h.team) + '"></i>' + escH(m.h.team.displayName) + '</span><span>' + (pre ? "" : escH(m.h.score)) + '</span></span>' +
+    '<span class="tr' + (loA ? " lo" : "") + '"><span><i class="td" style="background:' + tcol(m.a.team) + '"></i>' + escH(m.a.team.displayName) + '</span><span>' + (pre ? "" : escH(m.a.score)) + '</span></span></span></span>'
 }
 var MBYID = {}
 // Länkar som skickar vidare till en annan app (t.ex. NYT) lämnar annars en tom webbruta kvar i appen.
@@ -620,14 +640,15 @@ function closeExt(){ if (EXTW){ try { EXTW.close() } catch (e) {} EXTW = null } 
 document.addEventListener("visibilitychange", function(){ if (!document.hidden) setTimeout(closeExt, 300) })
 window.addEventListener("pageshow", function(){ setTimeout(closeExt, 300) })
 window.addEventListener("focus", function(){ setTimeout(closeExt, 300) })
-var FBWRAP = false
-function rowsH(list){ return list.map(function(m){ MBYID[m.lg + ":" + m.id] = m; var r = rowH(m, m.lg + ":" + m.id); return FBWRAP ? '<div class="p fb">' + r + '</div>' : r }).join("") }
+var FBWRAP = false, FBGRP = ""
+function rowsH(list){ return list.map(function(m){ MBYID[m.lg + ":" + m.id] = m; var r = rowH(m, m.lg + ":" + m.id); return FBWRAP ? '<div class="p fb" data-grp="' + escH(FBGRP) + '">' + r + '</div>' : r }).join("") }
 function listH(){
   ROWS = []
   if (!ALLM) return '<div class="ld"></div>'
   var h = ""
+  FBGRP = "Arsenal"
   if (ALLM.ars.length) h += '<div class="sec"><span>Arsenal</span><button class="go" data-season="1">Säsongen</button></div>' + rowsH(ALLM.ars)
-  ALLM.comps.forEach(function(c){ h += '<div class="sec">' + escH(c.name) + '</div>' + rowsH(c.list) })
+  ALLM.comps.forEach(function(c){ FBGRP = c.name; h += '<div class="sec">' + escH(c.name) + '</div>' + rowsH(c.list) })
   return h || '<div class="empty">Inga matcher</div>'
 }
 function openList(){
@@ -648,15 +669,18 @@ function openList(){
 // Arsenals hela säsong i ligan och Champions League: kommande först, sedan spelade
 function seasonH(){
   var am = (ALLM && ALLM.all) || [], seen = {}
-  am = am.filter(function(m){ if (seen[m.id]) return false; seen[m.id] = 1; return true })
-  var up = am.filter(function(m){ return m.state !== "post" }).sort(function(a, b){ return a.t - b.t })
-  var done = am.filter(function(m){ return m.state === "post" }).sort(function(a, b){ return b.t - a.t })
-  ROWS = []
-  return (up.length ? '<div class="sec">Kommande</div>' + rowsH(up) : "") + (done.length ? '<div class="sec">Spelade</div>' + rowsH(done) : "")
+  am = am.filter(function(m){ if (seen[m.id]) return false; seen[m.id] = 1; return true }).sort(function(a, b){ return a.t - b.t })
+  var played = am.filter(function(m){ return m.state === "post" })
+  SLAST = played.length ? played[played.length - 1].lg + ":" + played[played.length - 1].id : ""
+  return am.length ? rowsH(am) : '<div class="empty">Inga matcher</div>'
 }
+var SLAST = ""
+// Öppnas vid senaste spelade matchen: uppåt äldre, nedåt kommande
+function seasonScroll(v){ var r = SLAST && v.querySelector('[data-mi="' + SLAST + '"]'); if (r) v.scrollTop = r.offsetTop - (parseFloat(getComputedStyle(v).paddingTop) || 0) }
 function openSeason(){
   var v = pushView("Säsongen", seasonH()); v.classList.add("mv"); delete v.dataset.wait
-  v.__refresh = function(){ return loadAll().then(function(){ if (v.isConnected) v.innerHTML = seasonH() }) }
+  seasonScroll(v)
+  v.__refresh = function(){ return loadAll().then(function(){ if (v.isConnected){ v.innerHTML = seasonH(); seasonScroll(v) } }) }
   v.addEventListener("click", function(e){
     var b = e.target.closest("[data-mi]"); if (!b) return
     var m = MBYID[b.dataset.mi]; if (m) openMatch(m)
@@ -740,7 +764,12 @@ function openMatch(m){
   if (!m) return
   MSEL = -1; MPL = ""; MWM = false; MSEG = 0
   var v = pushView("Match", '<div class="ld"></div>'); v.classList.add("mv", "wh")
-  function draw(){ var y = v.scrollTop; v.innerHTML = matchH(v.__sum); v.scrollTop = y; delete v.dataset.wait; if (v.__wheelDots) v.__wheelDots() }
+  function paint(top){
+    var ob = v.querySelector(".wbox"), y = top ? 0 : ob ? ob.scrollTop : v.scrollTop
+    v.innerHTML = MWM ? '<div class="wbox">' + matchH(v.__sum) + '</div>' : matchH(v.__sum)
+    var nb = v.querySelector(".wbox"); if (nb) nb.scrollTop = y; else v.scrollTop = y
+  }
+  function draw(){ paint(); delete v.dataset.wait; if (v.__wheelDots) v.__wheelDots() }
   function load(){
     loadSummary(m).then(function(sum){
       if (!v.isConnected) return
@@ -764,30 +793,39 @@ function openMatch(m){
   v.__refresh = function(){ m.__coreT = 0; load() }
   clearInterval(MPOLL)
   MPOLL = setInterval(function(){ if (!v.isConnected){ clearInterval(MPOLL); return } if (!document.hidden && m.state !== "post") load() }, 20000)
-  function re(){ var y = v.scrollTop; v.innerHTML = matchH(v.__sum); v.scrollTop = y; wheelDots() }
+  function re(){ paint(); wheelDots() }
   // Hjulet: medurs framåt i tiden, ett hack per chans. Under Spelare: en spelare per hack.
   // Tryck på lilla hjulet: hjulläget. En sida i taget ovanför hjulet: höjdpunkter, alla skott, spelare.
   // Tryck i mitten igen: tillbaka till resultatet.
   v.__wheelOpen = function(){
     if (!v.__sum || !teamsOf(v.__sum) || teamsOf(v.__sum).st.type.state === "pre") return
     MWM = true; MSEG = 1; MSEL = -1; MPL = ""
-    v.classList.add("wm"); v.innerHTML = matchH(v.__sum); v.scrollTop = 0; setTop(); wheelDots()
+    WCNT = 0; v.classList.add("wm"); paint(true); setTop(); wheelDots()
   }
   v.__wheelClose = function(){
     MWM = false; MSEL = -1; MPL = ""
-    v.classList.remove("wm"); v.innerHTML = matchH(v.__sum); v.scrollTop = 0; setTop()
+    v.classList.remove("wm"); paint(true); setTop()
   }
+  // Hjulet som i flödet: ett hack flyttar fram. Är sidan lång rullar den först, sedan nästa sida.
+  // Efter Spelare kommer Höjdpunkter igen, så man kan snurra runt hur länge som helst.
   v.__wheel = function(dir){
     if (!MWM) return
-    var n = MSEG + dir; if (n < 1 || n > 3) return
-    MSEG = n; MSEL = -1; MPL = ""
-    v.innerHTML = matchH(v.__sum); v.scrollTop = 0
-    wheelDots(); tick(.35)
+    var box = v.querySelector(".wbox"), step = 140
+    if (box && dir > 0 && box.scrollTop + box.clientHeight < box.scrollHeight - 2){ box.scrollTop += step }
+    else if (box && dir < 0 && box.scrollTop > 0){ box.scrollTop -= step }
+    else {
+      MSEG = ((MSEG - 1 + dir + 3) % 3) + 1; MSEL = -1; MPL = ""
+      paint(true)
+      if (dir < 0){ var nb = v.querySelector(".wbox"); if (nb) nb.scrollTop = nb.scrollHeight }
+    }
+    WCNT += dir; wheelDots(); tick(.35)
   }
+  // Tolv prickar som en klocka, precis som i flödet
   function wheelDots(){
     var w = $("wheel"), dots = w.querySelectorAll(".rd")
-    if (dots.length !== 3){ dots.forEach(function(d){ d.remove() }); for (var i = 0; i < 3; i++){ var a = -Math.PI / 2 + 2 * Math.PI * i / 3, d = document.createElement("span"); d.className = "rd"; d.style.left = (120 + 110 * Math.cos(a) - 2.5) + "px"; d.style.top = (120 + 110 * Math.sin(a) - 2.5) + "px"; w.appendChild(d) } dots = w.querySelectorAll(".rd") }
-    dots.forEach(function(d, k){ d.classList.toggle("c", k === MSEG - 1); d.classList.toggle("r", false) })
+    if (dots.length !== 12){ dots.forEach(function(d){ d.remove() }); for (var i = 0; i < 12; i++){ var a = -Math.PI / 2 + 2 * Math.PI * i / 12, d = document.createElement("span"); d.className = "rd"; d.style.left = (120 + 110 * Math.cos(a) - 2.5) + "px"; d.style.top = (120 + 110 * Math.sin(a) - 2.5) + "px"; w.appendChild(d) } dots = w.querySelectorAll(".rd") }
+    var at = ((WCNT % 12) + 12) % 12
+    dots.forEach(function(d, k){ d.classList.toggle("c", k === at); d.classList.toggle("r", false) })
   }
   v.__wheelDots = wheelDots
   setTop()
@@ -826,7 +864,7 @@ function show(d){
     else { v.innerHTML = secH() + (h || '<div class="empty">' + (d.mode === "all" ? "Inget i flödet" : "Inget om Arsenal just nu") + '</div>'); v.scrollTop = 0; CUR = 0 }
     if (WB && !d.more) render(); else ring()
   } else if (d.view === "post"){
-    var h = postH(d.post, true)
+    var h = (d.parents || []).map(function(p){ return postH(p) }).join("") + postH(d.post, true)
     if (d.replies.length) h += '<div class="sec">Svar</div>' + d.replies.map(function(p){ return postH(p) }).join("")
     v.innerHTML = h
   } else if (d.view === "profile"){
@@ -990,7 +1028,14 @@ function rH(){ return $("wheel").getBoundingClientRect().top - 24 - $("reader").
 function render(){
   var all = stops(), el = all[CUR], rin = $("rin")
   // Nästa inlägg ligger under, så det syns genom hjulet
-  rin.innerHTML = (el ? el.outerHTML : "") + (all[CUR + 1] ? all[CUR + 1].outerHTML : "") + (all[CUR + 2] ? all[CUR + 2].outerHTML : "")
+  var h = "", g = null, n = el && el.classList.contains("fb") ? 12 : 3
+  for (var i = CUR; i < Math.min(all.length, CUR + n); i++){
+    var x = all[i]
+    // Matcher: visa vilken turnering de hör till, som i listan
+    if (x.dataset.grp != null && x.dataset.grp !== g){ g = x.dataset.grp; h += '<div class="sec fbs">' + escH(g) + '</div>' }
+    h += x.outerHTML
+  }
+  rin.innerHTML = h
   OFF = 0; rin.style.transform = ""
   ring()
   if (CUR >= all.length - 4 && !LOADING){ var m = rootV().querySelector("[data-more]"); if (m){ if (m.dataset.more === "news") moreNews(); else { LOADING = true; send("more") } } }
@@ -1353,7 +1398,8 @@ function postOf(p, extra = {}) {
 function feedItem(it) {
   const extra = {}
   if (it.reason && it.reason.$type && it.reason.$type.includes("reasonRepost")) extra.repost = it.reason.by.displayName || it.reason.by.handle
-  if (it.reply && it.reply.parent && it.reply.parent.author) extra.replyTo = it.reply.parent.author.handle
+  const par = it.reply && it.reply.parent
+  if (par && par.author) extra.parent = { uri: par.uri, name: par.author.displayName || par.author.handle, text: ((par.record && par.record.text) || "").slice(0, 280) }
   return postOf(it.post, extra)
 }
 
@@ -1391,10 +1437,13 @@ async function feedView(more) {
 }
 
 async function postView(uri) {
-  const j = await api("app.bsky.feed.getPostThread", { uri, depth: 1, parentHeight: 0 })
+  const j = await api("app.bsky.feed.getPostThread", { uri, depth: 1, parentHeight: 4 })
   const t = j.thread || {}
   const replies = (t.replies || []).map((r) => postOf(r.post)).filter(Boolean)
-  return { view: "post", post: postOf(t.post), replies }
+  // Det inlägget svarar på, äldst först
+  const parents = []
+  for (let q = t.parent; q && q.post; q = q.parent) parents.unshift(postOf(q.post))
+  return { view: "post", post: postOf(t.post), replies, parents: parents.filter(Boolean) }
 }
 
 async function profileView(actor, more) {
