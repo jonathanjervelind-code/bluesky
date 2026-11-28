@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795875553554"
+  var V = "1795875703412"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -32,12 +32,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;text
 /* iOS-hemskärmsappar räknar höjden utan statusraden, så botten tog slut för tidigt. lvh är hela skärmen. */
 html,body{min-height:100vh;min-height:100lvh}
 .view,.sheet,#lb{bottom:auto;height:100vh;height:100lvh}
-#reader{bottom:auto;height:calc(100lvh - env(safe-area-inset-top) - 14px)}
+#reader{bottom:auto;height:calc(100lvh - env(safe-area-inset-top) - 48px)}
 /* Delar och nyheter */
 #secs{display:flex;gap:24px;padding:0 0 8px;font-size:15px}
 #secs button{color:var(--sub);padding:0;transition:color .15s}
 #secs button.on{color:var(--fg)}
-#secs+#mbar{margin-top:20px}
 .p.fb{padding:0;box-shadow:none;font-family:ui-serif,"New York",Charter,Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
 .nsrc{font-size:15px;color:var(--sub)}
 .nh{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:22px;line-height:1.25;margin-top:8px}
@@ -52,7 +51,7 @@ html,body{min-height:100vh;min-height:100lvh}
 @media (prefers-color-scheme: light){:root{--pl:#dcdcda}}
 .mv,#mbar{font-family:ui-serif,"New York",Charter,Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
 .mv button{font:inherit;color:inherit;text-align:left}
-#mbar{display:block;min-height:68px;margin:28px 0 4px;box-shadow:inset 0 -1px 0 var(--line)}
+#mbar{display:block;min-height:68px;margin:0 0 4px;box-shadow:inset 0 -1px 0 var(--line)}
 #mbar .mrow{border-top:0;padding:2px 0 18px}
 .live{display:inline-block;width:6px;height:6px;border-radius:50%;background:#3cb55e;flex:none;animation:lv 2.4s ease-in-out infinite}
 @keyframes lv{50%{opacity:.35}}
@@ -110,7 +109,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .plr .b{display:block;font-size:15px;color:var(--sub);margin:2px 0 0 32px}
 .plr .lw{display:block;margin:8px 0 0 22px}
 .plr .lw i{display:block;height:3px}
-.view.root{padding-top:calc(env(safe-area-inset-top) + 14px)}
+.view.root{padding-top:calc(env(safe-area-inset-top) + 48px)}
 .bar{position:relative;height:44px;display:flex;align-items:center;justify-content:center}
 .bar .l{font-size:15px;color:var(--sub)}
 .back{position:absolute;left:12px;top:0;width:44px;height:44px;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -203,7 +202,7 @@ html,body{min-height:100vh;min-height:100lvh}
 #pull.armed{transform:scale(1.8);transition:transform .18s cubic-bezier(.34,1.8,.64,1)}
 #pull.pop{opacity:0 !important;transform:scale(3.2);transition:transform .3s ease-out,opacity .3s ease-out}
 .view.spring{transition:transform .55s cubic-bezier(.34,1.45,.64,1) !important}
-#reader{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 14px);bottom:0;overflow:hidden;z-index:1;display:none}
+#reader{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 48px);bottom:0;overflow:hidden;z-index:1;display:none}
 body.reading #reader{display:block}
 #reader{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .38s cubic-bezier(.2,.8,.2,1)}
 #reader.drag{transition:none}
@@ -498,7 +497,8 @@ function isArs(m){ return m.h.team.id === "359" || m.a.team.id === "359" }
 // Raden överst i flödet finns alltid: pågående match om någon spelas, annars Arsenals nästa
 // Tre delar: Bluesky, Fotboll, Nyheter. Samma lista och samma hjul i alla tre.
 var SECTION = "bsky", LDH = '<div class="ld"></div>'
-function secH(){ return '<div id="secs">' + [["bsky", "Bluesky"], ["fotboll", "Fotboll"], ["news", "Nyheter"]].map(function(x){ return '<button data-sec="' + x[0] + '" class="' + (SECTION === x[0] ? "on" : "") + '">' + x[1] + '</button>' }).join("") + '</div>' }
+// Ingen rubrik: man sveper mellan delarna
+function secH(){ return "" }
 function setSection(sec){
   if (sec === SECTION) return
   SECTION = sec; CUR = 0
@@ -1078,7 +1078,7 @@ function toTop(){
     var t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0
     if (lock === null){
       if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
-      if (Math.abs(dx) > Math.abs(dy) && (under ? dx > 0 : (!LOADING && SECTION === "bsky"))){
+      if (Math.abs(dx) > Math.abs(dy) && (under ? dx > 0 : true)){
         lock = under ? "back" : "mode"; ease(top, false); if (under) ease(under, false)
         clearTimeout(ht); document.querySelectorAll(".hold").forEach(function(x){ x.classList.remove("hold") })
       } else { lock = "no"; return }
@@ -1106,11 +1106,16 @@ function toTop(){
       if (dx > W * .35 || v > .45) popView()
       else { top.style.transform = ""; under.style.transform = ""; under.style.opacity = "" }
     } else {
-      if (Math.abs(dx) > 70 || Math.abs(v) > .45){
-        var dir = dx > 0 ? 1 : -1
-        top.style.transform = "translateX(" + (dir * 40) + "%)"; top.style.opacity = "0"
-        top.dataset.swap = String(-dir); LOADING = true
-        send("mode")
+      // Svep mellan Bluesky, Fotboll och Nyheter
+      var dir = dx > 0 ? 1 : -1, order = ["bsky", "fotboll", "news"], nx = order[order.indexOf(SECTION) - dir]
+      if ((Math.abs(dx) > 70 || Math.abs(v) > .45) && nx){
+        var el = top
+        el.style.transform = "translateX(" + (dir * 40) + "%)"; el.style.opacity = "0"
+        setTimeout(function(){
+          setSection(nx)
+          el.classList.add("drag"); el.style.transform = "translateX(" + (-dir * 40) + "%)"; el.offsetWidth
+          el.classList.remove("drag"); el.style.transform = ""; el.style.opacity = ""
+        }, 220)
       } else { top.style.transform = ""; top.style.opacity = "" }
     }
     lock = null
@@ -1317,7 +1322,7 @@ function feedItem(it) {
 
 let CURSOR = null, PCURSOR = {}
 
-let MODE = Keychain.contains(K_MODE) ? Keychain.get(K_MODE) : "all"
+let MODE = "all"
 
 function matches(it) {
   const p = it.post || {}, r = p.record || {}, e = p.embed || {}
