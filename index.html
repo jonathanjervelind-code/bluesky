@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795876430110"
+  var V = "1795876629575"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -806,19 +806,12 @@ function openMatch(m){
     MWM = false; MSEL = -1; MPL = ""
     v.classList.remove("wm"); paint(true); setTop()
   }
-  // Hjulet som i flödet: ett hack flyttar fram. Är sidan lång rullar den först, sedan nästa sida.
-  // Efter Spelare kommer Höjdpunkter igen, så man kan snurra runt hur länge som helst.
+  // Hjulet hoppar mellan sidorna, varje sida visas från toppen: Höjdpunkter, Alla skott, Spelare, och runt igen.
+  // Hjulet rullar aldrig. Långa listor rullar man med fingret.
   v.__wheel = function(dir){
     if (!MWM) return
-    var box = v.querySelector(".wbox"), step = 140
-    if (box && dir > 0 && box.scrollTop + box.clientHeight < box.scrollHeight - 2){ box.scrollTop += step }
-    else if (box && dir < 0 && box.scrollTop > 0){ box.scrollTop -= step }
-    else {
-      MSEG = ((MSEG - 1 + dir + 3) % 3) + 1; MSEL = -1; MPL = ""
-      paint(true)
-      if (dir < 0){ var nb = v.querySelector(".wbox"); if (nb) nb.scrollTop = nb.scrollHeight }
-    }
-    WCNT += dir; wheelDots(); tick(.35)
+    MSEG = ((MSEG - 1 + dir + 3) % 3) + 1; MSEL = -1; MPL = ""
+    paint(true); WCNT += dir; wheelDots(); tick(.35)
   }
   // Tolv prickar som en klocka, precis som i flödet
   function wheelDots(){
