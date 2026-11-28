@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795865613567"
+  var V = "1795868999545"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -331,22 +331,43 @@ function statOf(sum, name, i){
   var s = t && (t.statistics || []).filter(function(x){ return x.name === name })[0]
   return s ? parseFloat(s.displayValue) || 0 : 0
 }
-// Alla Premier League-matcher: pågår, börjar inom en timme eller slutade för högst tre timmar sedan
-var PL = []
-function findPL(){
-  var now = Date.now()
-  return jget(ESPN + "eng.1/scoreboard").then(function(r){
-    PL = (r.events || []).map(function(e){
-      var c = e.competitions[0], st = c.status, cs = c.competitors.slice().sort(function(x){ return x.homeAway === "home" ? -1 : 1 })
-      return { id: e.id, lg: "eng.1", t: new Date(e.date).getTime(), state: st.type.state, st: st, h: cs[0], a: cs[1] }
-    }).filter(function(m){
-      return m.state === "in" || (m.state === "pre" && m.t - now < 3600e3) || (m.state === "post" && now - m.t < 5 * 3600e3)
-    }).sort(function(x, y){
-      var o = { "in": 0, "pre": 1, "post": 2 }
-      return (o[x.state] - o[y.state]) || (x.t - y.t)
-    })
-    return PL
+// Matcher: Premier League, Champions League och Europa League (senaste eller pågående omgång),
+// plus Arsenals senaste och nästa match. ESPN ger varje turnerings aktuella speldag som standard.
+var COMPS = [{ lg: "eng.1", name: "Premier League" }, { lg: "uefa.champions", name: "Champions League" }, { lg: "uefa.europa", name: "Europa League" }]
+var ALLM = null, ROWS = []
+function ev2m(e, lg){
+  var c = e.competitions[0], st = c.status, cs = c.competitors.slice().sort(function(x){ return x.homeAway === "home" ? -1 : 1 })
+  cs.forEach(function(x){ if (x.score && typeof x.score === "object") x.score = x.score.displayValue != null ? x.score.displayValue : String(x.score.value) })
+  return { id: e.id, lg: lg, t: new Date(e.date).getTime(), state: st.type.state, st: st, h: cs[0], a: cs[1] }
+}
+function loadAll(){
+  var sb = COMPS.map(function(c){ return jget(ESPN + c.lg + "/scoreboard").catch(function(){ return {} }) })
+  var ars = ["eng.1", "uefa.champions"].map(function(lg){
+    return Promise.all([jget(ESPN + lg + "/teams/359/schedule").catch(function(){ return {} }), jget(ESPN + lg + "/teams/359/schedule?fixture=true").catch(function(){ return {} })])
+      .then(function(r){ return (r[0].events || []).concat(r[1].events || []).map(function(e){ return ev2m(e, lg) }) })
   })
+  return Promise.all([Promise.all(sb), Promise.all(ars)]).then(function(r){
+    var o = { "in": 0, "pre": 1, "post": 2 }
+    var comps = COMPS.map(function(c, i){
+      var list = (r[0][i].events || []).map(function(e){ return ev2m(e, c.lg) }).sort(function(x, y){ return (o[x.state] - o[y.state]) || (x.t - y.t) })
+      return { name: c.name, list: list }
+    }).filter(function(c){ return c.list.length })
+    var am = [].concat.apply([], r[1]), now = Date.now()
+    var past = am.filter(function(m){ return m.state === "post" }).sort(function(x, y){ return y.t - x.t })
+    var live = am.filter(function(m){ return m.state === "in" })
+    var next = am.filter(function(m){ return m.state === "pre" && m.t > now - 3 * 3600e3 }).sort(function(x, y){ return x.t - y.t })
+    ALLM = { comps: comps, ars: live.concat(past.slice(0, 1), next.slice(0, 1)) }
+    return ALLM
+  })
+}
+var DAY = 864e5
+function sameDay(t){ return new Date(t).toDateString() === new Date().toDateString() }
+function dateS(t){ return new Date(t).toLocaleDateString("sv-SE", { day: "numeric", month: "short" }).replace(".", "") }
+function timeS(t){ return new Date(t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) }
+function leftOf(m){
+  if (m.state === "in") return minuteOf(m.st)
+  if (m.state === "pre") return sameDay(m.t) ? timeS(m.t) : dateS(m.t)
+  return sameDay(m.t) ? "Slut" : dateS(m.t)
 }
 function loadSummary(m){ return jget(ESPN + m.lg + "/summary?event=" + m.id) }
 function minuteOf(st){
@@ -358,41 +379,50 @@ function minuteOf(st){
 }
 function abbr(c){ return (c.team && (c.team.abbreviation || c.team.shortDisplayName)) || "" }
 function isArs(m){ return m.h.team.id === "359" || m.a.team.id === "359" }
+// Raden överst i flödet finns alltid: pågående match om någon spelas, annars Arsenals nästa
 function matchBar(){
   var el = $("mbar"); if (!el) return
-  findPL().then(function(list){
-    if (!list.length){ el.innerHTML = ""; return }
-    var live = list.filter(function(m){ return m.state === "in" })
-    var top = list.filter(isArs)[0] || list[0]
-    top.st.__t = top.t
-    var rest = list.length - 1
-    el.innerHTML = (live.length ? '<i class="live"></i>' : "") + '<span class="mm">' + escH(minuteOf(top.st)) + '</span>' +
+  loadAll().then(function(A){
+    var all = [].concat.apply([], A.comps.map(function(c){ return c.list }))
+    var live = all.filter(function(m){ return m.state === "in" })
+    var top = live.filter(isArs)[0] || live[0] || A.ars.filter(function(m){ return m.state === "in" })[0] ||
+      all.filter(function(m){ return m.state === "pre" && sameDay(m.t) }).filter(isArs)[0] ||
+      A.ars.filter(function(m){ return m.state === "pre" })[0] || A.ars[0]
+    if (!top){ el.innerHTML = ""; return }
+    var more = live.length > 1 ? "+" + (live.length - 1) : ""
+    el.innerHTML = (top.state === "in" ? '<i class="live"></i>' : "") + '<span class="mm">' + escH(leftOf(top)) + '</span>' +
       '<span class="ms">' + escH(abbr(top.h)) + '  ' + (top.state === "pre" ? "" : escH(top.h.score) + '  ' + escH(top.a.score) + '  ') + escH(abbr(top.a)) + '</span>' +
-      '<span class="mx">' + (rest ? "+" + rest : "") + '</span>'
+      '<span class="mx">' + more + '</span>'
   }).catch(function(){})
 }
-function listH(){
-  if (!PL.length) return '<div class="empty">Inga matcher just nu</div>'
-  var h = '<div class="sec" style="margin-top:8px">Premier League</div>'
-  PL.forEach(function(m, i){
-    m.st.__t = m.t
-    h += '<button class="mrow" data-mi="' + i + '"><span class="mm">' + (m.state === "in" ? '<i class="live"></i>' : "") + escH(minuteOf(m.st)) + '</span>' +
+function rowsH(list){
+  return list.map(function(m){
+    var i = ROWS.push(m) - 1
+    return '<button class="mrow" data-mi="' + i + '"><span class="mm">' + (m.state === "in" ? '<i class="live"></i>' : "") + escH(leftOf(m)) + '</span>' +
       '<span class="mt r">' + escH(m.h.team.shortDisplayName || m.h.team.displayName) + '</span>' +
       '<span class="msc">' + (m.state === "pre" ? "" : escH(m.h.score) + '  ' + escH(m.a.score)) + '</span>' +
       '<span class="mt">' + escH(m.a.team.shortDisplayName || m.a.team.displayName) + '</span></button>'
-  })
-  return h
+  }).join("")
+}
+function listH(){
+  ROWS = []
+  if (!ALLM) return '<div class="empty">…</div>'
+  var h = ""
+  if (ALLM.ars.length) h += '<div class="sec" style="margin-top:8px">Arsenal</div>' + rowsH(ALLM.ars)
+  ALLM.comps.forEach(function(c){ h += '<div class="sec">' + escH(c.name) + '</div>' + rowsH(c.list) })
+  return h || '<div class="empty">Inga matcher</div>'
 }
 function openList(){
   var v = pushView("Matcher", listH())
   delete v.dataset.wait
+  loadAll().then(function(){ if (v.isConnected){ var y = v.scrollTop; v.innerHTML = listH(); v.scrollTop = y } })
   var poll = setInterval(function(){
     if (!v.isConnected){ clearInterval(poll); return }
-    if (!document.hidden) findPL().then(function(){ if (v.isConnected){ var y = v.scrollTop; v.innerHTML = listH(); v.scrollTop = y } })
+    if (!document.hidden) loadAll().then(function(){ if (v.isConnected){ var y = v.scrollTop; v.innerHTML = listH(); v.scrollTop = y } })
   }, 30000)
   v.addEventListener("click", function(e){
     var b = e.target.closest("[data-mi]"); if (!b) return
-    var m = PL[parseInt(b.dataset.mi)]; if (m) openMatch(m)
+    var m = ROWS[parseInt(b.dataset.mi)]; if (m) openMatch(m)
   })
 }
 function matchH(sum){
@@ -527,7 +557,7 @@ document.addEventListener("click", function(e){
     e.preventDefault(); return
   }
   if (e.target.closest("#topbtn")){ toTop(); return }
-  if (e.target.closest("#mbar")){ PL.length === 1 ? openMatch(PL[0]) : openList(); return }
+  if (e.target.closest("#mbar")){ openList(); return }
   if (e.target.closest("#lb")){ $("lb").classList.remove("open"); setTimeout(function(){ $("lbi").style.backgroundImage = "" }, 250); return }
   if ((b = e.target.closest("[data-play]"))){ playVideo(b); return }
   if ((b = e.target.closest("[data-full]"))){ $("lbi").style.backgroundImage = 'url("' + b.dataset.full + '")'; $("lb").classList.add("open"); return }
