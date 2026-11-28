@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795865593768"
+  var V = "1795865613567"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -98,7 +98,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .who .n{font-size:17px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who .h{font-size:15px;line-height:1.3;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ln{color:var(--fg);text-decoration:underline;text-decoration-color:var(--sub);text-underline-offset:3px;text-decoration-thickness:1px}
-.txt{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:17px;line-height:1.45;margin-top:12px;white-space:pre-wrap;word-wrap:break-word}
+.txt{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:17px;line-height:1.35;margin-top:12px;white-space:pre-wrap;word-wrap:break-word}
 .imgs{display:grid;gap:4px;margin-top:12px;border-radius:4px;overflow:hidden}
 .imgs.n2,.imgs.n4{grid-template-columns:1fr 1fr}
 .imgs.n3{grid-template-columns:2fr 1fr}
@@ -116,7 +116,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .card .t2{font-size:15px;color:var(--sub)}
 .q{display:block;width:100%;margin-top:12px;padding:12px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--edge)}
 .q .t2{font-size:15px;color:var(--sub)}
-.q .t1{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:15px;line-height:1.45;margin-top:4px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.q .t1{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:15px;line-height:1.35;margin-top:4px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .rc{font-size:15px;color:var(--sub);margin-top:12px}
 .sec{font-size:15px;color:var(--sub);margin:28px 0 0}
 .caught{display:flex;align-items:center;gap:12px;padding:20px 0;font-size:15px;color:var(--sub)}
@@ -125,7 +125,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .prof .av{width:72px;height:72px}
 .prof .n{font-size:17px;margin-top:16px}
 .prof .h{font-size:15px;color:var(--sub)}
-.prof .b{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:17px;line-height:1.45;margin-top:12px;max-width:320px;white-space:pre-wrap}
+.prof .b{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:17px;line-height:1.35;margin-top:12px;max-width:320px;white-space:pre-wrap}
 .prof .s{font-size:15px;color:var(--sub);margin-top:12px}
 .empty{font-size:15px;color:var(--sub);text-align:center;padding:40px 0}
 .p.hold{opacity:.6;transition:opacity .45s}
