@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795868999545"
+  var V = "1795869689445"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -37,14 +37,18 @@ html,body{min-height:100vh;min-height:100lvh}
 #mbar:empty{display:none}
 #mbar{display:flex;align-items:center;gap:12px;margin:4px 0 8px;padding:12px 14px;border-radius:12px;background:var(--surf)}
 #mbar .mm{font-size:15px;color:var(--sub);flex:none}
-#mbar .ms{flex:1;text-align:center;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mbar .ms{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;white-space:nowrap}
+#mbar .mm{display:flex;align-items:center;gap:6px;min-width:48px}
+#mbar .mx{min-width:48px;text-align:right}
+.cr{width:20px;height:20px;object-fit:contain;flex:none}
+.cr.big{width:44px;height:44px;display:block;margin:0 auto 10px}
 #mbar .mx{font-size:15px;color:var(--sub);flex:none}
 .live{width:5px;height:5px;border-radius:50%;background:#3cb55e;box-shadow:0 0 6px rgba(60,181,94,.7);flex:none}
 .mh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 20px;border-bottom:1px solid var(--line)}
-.mh .t{font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mh .t.r{text-align:right}
+.mh .t{font-size:17px;flex:1;min-width:0;text-align:center}
+.mh .t span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mh .c{text-align:center;flex:none}
-.mh .sc{font-size:17px;white-space:nowrap}
+.mh .sc{font-size:28px;white-space:nowrap}
 .mh .mn{display:flex;gap:6px;align-items:center;justify-content:center;font-size:15px;color:var(--sub);margin-top:4px}
 .ks{padding:12px 0}
 .ks .kv{display:flex;justify-content:space-between;align-items:baseline}
@@ -70,10 +74,10 @@ html,body{min-height:100vh;min-height:100lvh}
 .chr .w s{display:block;text-decoration:none;font-size:15px;color:var(--sub)}
 .chr .x{font-size:15px;color:var(--sub);flex:none}
 .mrow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;border-top:1px solid var(--line)}
-.mrow .mm{width:48px;display:flex;align-items:center;gap:6px;font-size:15px;color:var(--sub);flex:none}
+.mrow .mm{width:60px;white-space:nowrap;display:flex;align-items:center;gap:6px;font-size:15px;color:var(--sub);flex:none}
 .mrow .mt{flex:1;min-width:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mrow .mt.r{text-align:right}
-.mrow .msc{width:44px;text-align:center;font-size:17px;flex:none}
+.mrow .msc{width:40px;text-align:center;font-size:17px;flex:none}
 .plr{padding:12px 0;border-top:1px solid var(--line)}
 .plr .a{display:flex;justify-content:space-between;align-items:baseline;font-size:17px}
 .plr .b{display:flex;justify-content:space-between;font-size:15px;color:var(--sub);margin-top:2px}
@@ -295,7 +299,8 @@ var LEAGUES = ["eng.1", "uefa.champions", "eng.fa", "eng.league_cup"]
 var ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/"
 function jget(u){ return fetch(u, { cache: "no-store" }).then(function(r){ return r.json() }) }
 function nf(x, d){ return x.toFixed(d).replace(".", ",") }
-// Uppskattad xG utifrån var skottet togs: avstånd och vinkel mot målet
+// Reserv-xG när ESPN:s riktiga värden saknas: avstånd och vinkel mot målet.
+// Kalibrerad mot Opta-xG från ESPN (Arsenal–Dortmund 2,34 mot 2,51 här).
 function xg(p){
   var t = (p.text || "").toLowerCase()
   if (t.indexOf("penalty") >= 0 && t.indexOf("box") < 0) return 0.76
@@ -303,8 +308,8 @@ function xg(p){
   if (X == null || Y == null) return 0.05
   var dx = (100 - X) * 1.05, dy = (Y - 50) * 0.68, d = Math.sqrt(dx * dx + dy * dy)
   var a = Math.atan2(7.32 * dx, dx * dx + dy * dy - 13.4); if (a < 0) a += Math.PI
-  var z = -0.9 + 1.4 * a - 0.085 * d
-  if (t.indexOf("header") >= 0) z -= 0.6
+  var z = -1.66 + 1.47 * a - 0.091 * d
+  if (t.indexOf("header") >= 0) z -= 0.9
   return 1 / (1 + Math.exp(-z))
 }
 function shotsOf(sum){
@@ -315,8 +320,8 @@ function shotsOf(sum){
     var k = ty === "goal" ? "goal" : ty === "shot-on-target" ? "on" : ty === "shot-off-target" ? "off" : ty === "shot-blocked" ? "blk" : ty === "shot-hit-woodwork" ? "post" : null
     if (!k) return
     if (k === "goal" && (p.text || "").toLowerCase().indexOf("own goal") >= 0) return
-    var who = p.participants && p.participants[0] && p.participants[0].athlete ? p.participants[0].athlete.displayName : ""
-    out.push({ m: (p.clock && p.clock.displayValue) || "", k: k, who: who, team: p.team ? p.team.displayName : "", xg: xg(p) })
+    var at = p.participants && p.participants[0] && p.participants[0].athlete
+    out.push({ m: (p.clock && p.clock.displayValue) || "", k: k, who: at ? at.displayName : "", pid: at ? String(at.id) : "", team: p.team ? p.team.displayName : "", xg: xg(p) })
   })
   return out
 }
@@ -326,6 +331,28 @@ function teamsOf(sum){
   var cs = comp.competitors.slice().sort(function(a, b){ return a.homeAway === "home" ? -1 : 1 })
   return { st: comp.status, h: cs[0], a: cs[1] }
 }
+// Riktig xG (Opta) från ESPN:s core-API: lagets totala och varje spelares
+var CORE = "https://sports.core.api.espn.com/v2/sports/soccer/leagues/"
+function flatS(st){ var o = {}; ((st && st.splits && st.splits.categories) || []).forEach(function(c){ (c.stats || []).forEach(function(x){ if (!(x.name in o)) o[x.name] = x.value }) }); return o }
+function loadCore(m, ids){
+  var base = CORE + m.lg + "/events/" + m.id + "/competitions/" + m.id + "/competitors/"
+  return Promise.all(ids.map(function(id){
+    var team = jget(base + id + "/statistics").then(flatS).catch(function(){ return null })
+    var pl = jget(base + id + "/roster").then(function(r){
+      return Promise.all((r.entries || []).filter(function(e){ return e.statistics && e.statistics.$ref }).map(function(e){
+        return jget(e.statistics.$ref.replace("http://", "https://")).then(function(st){ var f = flatS(st); return { id: String(e.playerId), xg: f.expectedGoals } }).catch(function(){ return null })
+      }))
+    }).catch(function(){ return [] })
+    return Promise.all([team, pl]).then(function(r){ var px = {}; (r[1] || []).forEach(function(x){ if (x && x.xg != null) px[x.id] = x.xg }); return { t: r[0], px: px } })
+  })).then(function(r){ var o = {}; o[ids[0]] = r[0]; o[ids[1]] = r[1]; return o })
+}
+var DARK = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches
+function crest(team, cls){
+  var id = team && team.id; if (!id) return ""
+  var l = "https://a.espncdn.com/i/teamlogos/soccer/500/" + id + ".png", d = "https://a.espncdn.com/i/teamlogos/soccer/500-dark/" + id + ".png"
+  return '<img class="cr ' + (cls || "") + '" alt="" src="' + (DARK ? d : l) + '" data-l="' + l + '" onerror="if(this.src!=this.dataset.l)this.src=this.dataset.l;else this.remove()">'
+}
+function scoreS(h, a){ return escH(h) + "–" + escH(a) }
 function statOf(sum, name, i){
   var t = sum.boxscore && sum.boxscore.teams && sum.boxscore.teams[i]
   var s = t && (t.statistics || []).filter(function(x){ return x.name === name })[0]
@@ -390,8 +417,8 @@ function matchBar(){
       A.ars.filter(function(m){ return m.state === "pre" })[0] || A.ars[0]
     if (!top){ el.innerHTML = ""; return }
     var more = live.length > 1 ? "+" + (live.length - 1) : ""
-    el.innerHTML = (top.state === "in" ? '<i class="live"></i>' : "") + '<span class="mm">' + escH(leftOf(top)) + '</span>' +
-      '<span class="ms">' + escH(abbr(top.h)) + '  ' + (top.state === "pre" ? "" : escH(top.h.score) + '  ' + escH(top.a.score) + '  ') + escH(abbr(top.a)) + '</span>' +
+    el.innerHTML = '<span class="mm">' + (top.state === "in" ? '<i class="live"></i>' : "") + escH(leftOf(top)) + '</span>' +
+      '<span class="ms"><span class="mt r">' + escH(abbr(top.h)) + '</span>' + crest(top.h.team) + '<span class="msc">' + (top.state === "pre" ? "–" : scoreS(top.h.score, top.a.score)) + '</span>' + crest(top.a.team) + '<span class="mt">' + escH(abbr(top.a)) + '</span></span>' +
       '<span class="mx">' + more + '</span>'
   }).catch(function(){})
 }
@@ -399,8 +426,8 @@ function rowsH(list){
   return list.map(function(m){
     var i = ROWS.push(m) - 1
     return '<button class="mrow" data-mi="' + i + '"><span class="mm">' + (m.state === "in" ? '<i class="live"></i>' : "") + escH(leftOf(m)) + '</span>' +
-      '<span class="mt r">' + escH(m.h.team.shortDisplayName || m.h.team.displayName) + '</span>' +
-      '<span class="msc">' + (m.state === "pre" ? "" : escH(m.h.score) + '  ' + escH(m.a.score)) + '</span>' +
+      '<span class="mt r">' + escH(m.h.team.shortDisplayName || m.h.team.displayName) + '</span>' + crest(m.h.team) +
+      '<span class="msc">' + (m.state === "pre" ? "–" : scoreS(m.h.score, m.a.score)) + '</span>' + crest(m.a.team) +
       '<span class="mt">' + escH(m.a.team.shortDisplayName || m.a.team.displayName) + '</span></button>'
   }).join("")
 }
@@ -430,26 +457,39 @@ function matchH(sum){
   if (sum.__t) tm.st.__t = sum.__t
   var sh = shotsOf(sum), live = tm.st.type.state === "in"
   var H = tm.h.team.displayName, A = tm.a.team.displayName
-  var xh = 0, xa = 0, bh = 0, ba = 0
-  sh.forEach(function(s){ if (s.team === H){ xh += s.xg; if (s.xg >= 0.3) bh++ } else { xa += s.xg; if (s.xg >= 0.3) ba++ } })
+  var hid = String(tm.h.team.id), aid = String(tm.a.team.id), core = sum.__core
+  var ch = core && core[hid] && core[hid].t, ca = core && core[aid] && core[aid].t
+  var real = !!(ch && ca && ch.expectedGoals != null && ca.expectedGoals != null)
+  // Varje spelares skott skalas så att de summerar till spelarens riktiga xG
+  if (core){
+    var px = {}; [hid, aid].forEach(function(id){ var c = core[id]; if (c) for (var k in c.px) px[k] = c.px[k] })
+    var ms = {}; sh.forEach(function(x){ ms[x.pid] = (ms[x.pid] || 0) + x.xg })
+    sh.forEach(function(x){ if (x.pid in px && ms[x.pid] > 0) x.xg = x.xg * px[x.pid] / ms[x.pid] })
+  }
+  var xh = 0, xa = 0
+  sh.forEach(function(s){ if (s.team === H) xh += s.xg; else xa += s.xg })
+  if (real){ xh = ch.expectedGoals; xa = ca.expectedGoals }
+  var est = real ? "" : "≈ "
   function row(lab, a, b, va, vb){ var t = va + vb, p = t ? va / t : 0.5
     return '<div class="ks"><div class="kv"><span>' + a + '</span><span>' + lab + '</span><span>' + b + '</span></div><div class="kb"><i style="width:' + Math.round(p * 100) + '%"></i><i></i></div></div>' }
   var son = statOf(sum, "shotsOnTarget", 0), soa = statOf(sum, "shotsOnTarget", 1)
   var ph = statOf(sum, "possessionPct", 0), pa = statOf(sum, "possessionPct", 1)
   var bx = sum.boxscore && sum.boxscore.teams
   if (bx && bx[0] && bx[0].team && bx[0].team.displayName !== H){ var t1 = son; son = soa; soa = t1; t1 = ph; ph = pa; pa = t1 }
-  var h = '<div class="mh"><span class="t">' + escH(H) + '</span><span class="c"><span class="sc">' +
-    (tm.st.type.state === "pre" ? "" : escH(tm.h.score) + '  ' + escH(tm.a.score)) + '</span><span class="mn">' + (live ? '<i class="live"></i>' : "") + escH(minuteOf(tm.st)) + '</span></span>' +
-    '<span class="t r">' + escH(A) + '</span></div>'
+  var h = '<div class="mh"><span class="t">' + crest(tm.h.team, "big") + '<span>' + escH(tm.h.team.shortDisplayName || H) + '</span></span><span class="c"><span class="sc">' +
+    (tm.st.type.state === "pre" ? "–" : scoreS(tm.h.score, tm.a.score)) + '</span><span class="mn">' + (live ? '<i class="live"></i>' : "") + escH(minuteOf(tm.st)) + '</span></span>' +
+    '<span class="t">' + crest(tm.a.team, "big") + '<span>' + escH(tm.a.team.shortDisplayName || A) + '</span></span></div>'
   if (tm.st.type.state === "pre") return h + '<div class="empty">Matchen har inte börjat</div>'
-  h += row("xG", nf(xh, 1), nf(xa, 1), xh, xa) + row("Stora chanser", bh, ba, bh, ba) + row("Skott på mål", son, soa, son, soa) + row("Bollinnehav", Math.round(ph), Math.round(pa), ph, pa)
+  h += row("xG", est + nf(xh, 2), est + nf(xa, 2), xh, xa)
+  if (real && ch.bigChanceMissed != null) h += row("Missade stora chanser", ch.bigChanceMissed, ca.bigChanceMissed, ch.bigChanceMissed, ca.bigChanceMissed)
+  h += row("Skott på mål", son, soa, son, soa) + row("Bollinnehav", Math.round(ph), Math.round(pa), ph, pa)
   h += '<div class="seg"><button data-mseg="0" class="' + (MSEG === 0 ? "on" : "") + '"><i></i>Senaste chanser</button><button data-mseg="1" class="' + (MSEG === 1 ? "on" : "") + '"><i></i>Per spelare</button></div>'
   var ab = {}; ab[H] = abbr(tm.h); ab[A] = abbr(tm.a)
   var word = { goal: "Mål", on: "Räddad", off: "Utanför", blk: "Blockerad", post: "Stolpe" }
   if (MSEG === 0){
     sh.slice().reverse().forEach(function(s){
       h += '<div class="chr"><span class="m">' + escH(s.m) + '</span><span class="d ' + (s.k === "post" ? "off" : s.k) + '"></span>' +
-        '<span class="w"><b>' + escH(s.who) + '</b><s>' + word[s.k] + ', ' + escH(ab[s.team] || "") + '</s></span><span class="x">' + nf(s.xg, 2) + '</span></div>'
+        '<span class="w"><b>' + escH(s.who) + '</b><s>' + word[s.k] + ', ' + escH(ab[s.team] || "") + '</s></span><span class="x">' + est + nf(s.xg, 2) + '</span></div>'
     })
     if (!sh.length) h += '<div class="empty">Inga chanser än</div>'
   } else {
@@ -458,7 +498,7 @@ function matchH(sum){
     var list = Object.keys(by).map(function(k){ return by[k] }).sort(function(a, b){ return b.xg - a.xg })
     var max = list.length ? list[0].xg : 1
     list.forEach(function(o){
-      h += '<div class="plr"><div class="a"><span>' + escH(o.who) + '</span><span>' + nf(o.xg, 2) + '</span></div>' +
+      h += '<div class="plr"><div class="a"><span>' + escH(o.who) + '</span><span>' + est + nf(o.xg, 2) + '</span></div>' +
         '<div class="b"><span>' + o.n + ' skott, ' + o.on + ' på mål, ' + escH(ab[o.team] || "") + '</span><span>xG</span></div>' +
         '<div class="l" style="width:' + Math.max(2, Math.round(o.xg / max * 100)) + '%"></div></div>'
     })
@@ -472,7 +512,16 @@ function openMatch(m){
     loadSummary(m).then(function(sum){
       if (!v.isConnected) return
       sum.__t = m.t
+      if (m.__core) sum.__core = m.__core
       v.__sum = sum
+      var tm = teamsOf(sum)
+      if (tm && tm.st.type.state !== "pre" && (!m.__coreT || Date.now() - m.__coreT > 60000)){
+        m.__coreT = Date.now()
+        loadCore(m, [String(tm.h.team.id), String(tm.a.team.id)]).then(function(c){
+          m.__core = c; if (!v.isConnected || !v.__sum) return
+          v.__sum.__core = c; var y = v.scrollTop; v.innerHTML = matchH(v.__sum); v.scrollTop = y
+        }).catch(function(){})
+      }
       var y = v.scrollTop; v.innerHTML = matchH(sum); v.scrollTop = y
       delete v.dataset.wait
     }).catch(function(){ if (v.isConnected && !v.__sum) v.innerHTML = '<div class="empty">Når inte matchdatan</div>' })
