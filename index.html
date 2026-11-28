@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795870373205"
+  var V = "1795870391065"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -75,7 +75,8 @@ html,body{min-height:100vh;min-height:100lvh}
 .pinfo{display:flex;align-items:center;gap:12px;padding:14px 0;font-size:15px}
 .pinfo .t{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pinfo .t s{text-decoration:none;color:var(--sub)}
-.pinfo .t>*+*{margin-left:10px}
+.pinfo .t b{display:block;font-weight:400;font-size:17px;overflow:hidden;text-overflow:ellipsis}
+.pinfo .t s+s{margin-left:10px}
 .pinfo button{width:32px;height:32px;position:relative;flex:none}
 .pinfo button::before{content:"";position:absolute;left:12px;top:11px;width:8px;height:8px;border-left:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);transform:rotate(45deg)}
 .pinfo button.nx::before{left:9px;transform:rotate(-135deg)}
@@ -568,7 +569,7 @@ function matchH(sum){
   var k = ids.indexOf(MSEL), cur = sh[MSEL]
   h += pitchH(list, H, col, MSEL)
   h += '<div class="pinfo"><button class="pv" data-step="1"' + (k < ids.length - 1 ? "" : " disabled") + '></button><span class="t">' +
-    (cur ? '<s>' + escH(cur.m) + '</s><span>' + escH(cur.who) + '</span><s>' + word[cur.k] + '</s><s>' + est + nf(cur.xg, 2) + '</s>' : "") +
+    (cur ? '<b>' + escH(cur.who) + '</b><s>' + escH(cur.m) + '</s><s>' + word[cur.k] + '</s><s>' + est + nf(cur.xg, 2) + '</s>' : "") +
     '</span><button class="nx" data-step="-1"' + (k > 0 ? "" : " disabled") + '></button></div>'
   function dot(x){ return '<i class="dot' + (x.k === "goal" ? " f" : "") + '" style="--tc:' + (col[x.team] || "var(--sub)") + '"></i>' }
   if (MSEG < 2){
