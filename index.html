@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795871028757"
+  var V = "1795871524914"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -39,16 +39,15 @@ html,body{min-height:100vh;min-height:100lvh}
 .mv,#mbar{font-family:ui-serif,"New York",Charter,Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
 .mv button{font:inherit;color:inherit;text-align:left}
 #mbar:empty{display:none}
-#mbar{display:flex;align-items:center;gap:10px;padding:2px 0 18px;margin-bottom:4px;box-shadow:inset 0 -1px 0 var(--line);font-size:17px;white-space:nowrap}
-#mbar .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-#mbar .w{flex:none;color:var(--sub);font-size:15px}
+#mbar{display:block;margin-bottom:4px;box-shadow:inset 0 -1px 0 var(--line)}
+#mbar .mrow{border-top:0;padding:2px 0 18px}
 .live{display:inline-block;width:6px;height:6px;border-radius:50%;background:#3cb55e;flex:none;animation:lv 2.4s ease-in-out infinite}
 @keyframes lv{50%{opacity:.35}}
 .mv .sec{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;color:var(--sub);margin:32px 0 10px}
 .mv .sec .go{font-size:15px;color:var(--sub);padding:0 14px 0 0;position:relative}
 .mv .sec .go::after{content:"";position:absolute;right:2px;top:50%;width:6px;height:6px;margin-top:-4px;border-right:1.5px solid var(--sub);border-top:1.5px solid var(--sub);transform:rotate(45deg)}
 .mv .sec:first-child{margin-top:8px}
-.mrow{display:flex;align-items:flex-start;gap:16px;width:100%;padding:14px 0;border-top:1px solid var(--line)}
+.mrow{display:flex;align-items:flex-start;gap:16px;width:100%;padding:14px 0;border-top:1px solid var(--line);cursor:pointer}
 .mrow .mm{width:64px;flex:none;font-size:15px;line-height:1.55;color:var(--sub);white-space:nowrap}
 .mrow .mm .live{margin-right:6px;vertical-align:2px}
 .mrow .tt{flex:1;min-width:0}
@@ -56,13 +55,15 @@ html,body{min-height:100vh;min-height:100lvh}
 .mrow .tr span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mrow .tr.lo{color:var(--sub)}
 .mv .more{display:block;width:100%;padding:14px 0;border-top:1px solid var(--line);font-size:15px;color:var(--sub)}
-.mh{padding:4px 0 24px}
+.view.mv{padding-top:calc(env(safe-area-inset-top) + 64px)}
+.mh{padding:0 0 24px}
 .mh .ms{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub);margin-bottom:14px}
-.mh .mt{display:flex;align-items:center;gap:14px;padding:6px 0}
+.mh .mt{display:flex;align-items:center;gap:10px;padding:6px 0}
 .mh .mt .n{flex:1;min-width:0;font-size:22px;line-height:1.2}
 .mh .mt .s{font-size:30px;line-height:1}
 .mh .mt.lo{color:var(--sub)}
-.cr{width:30px;height:30px;object-fit:contain;flex:none;filter:grayscale(1) contrast(2.6)}
+.cr{width:30px;height:30px;object-fit:contain;flex:none;filter:grayscale(1) contrast(3);mix-blend-mode:multiply}
+@media (prefers-color-scheme: dark){.cr{mix-blend-mode:screen}}
 .ks{padding:12px 0}
 .ks .kv{display:flex;justify-content:space-between;align-items:baseline;font-size:17px}
 .ks .kv span:nth-child(2){font-size:15px;color:var(--sub)}
@@ -74,30 +75,22 @@ html,body{min-height:100vh;min-height:100lvh}
 .seg button.on{color:var(--fg)}
 .pitch{display:block;width:100%;margin-top:20px}
 .pitch circle{cursor:pointer}
-.pinfo{display:flex;align-items:center;gap:12px;padding:14px 0;font-size:15px}
-.pinfo .t{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pinfo .t s{text-decoration:none;color:var(--sub)}
-.pinfo .t b{display:block;font-weight:400;font-size:17px;overflow:hidden;text-overflow:ellipsis}
-.pinfo .t s+s{margin-left:10px}
-.pinfo button{width:32px;height:32px;position:relative;flex:none}
-.pinfo button::before{content:"";position:absolute;left:12px;top:11px;width:8px;height:8px;border-left:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);transform:rotate(45deg)}
-.pinfo button.nx::before{left:9px;transform:rotate(-135deg)}
-.pinfo button:disabled::before{border-color:var(--pl)}
-.dot{width:8px;height:8px;border-radius:50%;flex:none;box-sizing:border-box;border:1.5px solid var(--tc)}
-.dot.f{background:var(--tc)}
-.chr{display:flex;align-items:center;gap:14px;width:100%;padding:10px 0}
+.pinfo{height:56px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center;font-size:15px;text-align:center}
+.pinfo b{width:100%;font-weight:400;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pinfo s{text-decoration:none;color:var(--sub)}
+.pinfo s+s{margin-left:10px}
+.sym{width:20px;height:20px;flex:none;display:block;overflow:visible}
+.chr{display:flex;align-items:center;gap:12px;width:100%;padding:11px 0}
 .chr.dim,.plr.dim{color:var(--sub)}
-.chr .m{width:44px;flex:none;font-size:15px;color:var(--sub)}
-.chr .w{flex:1;min-width:0}
-.chr .w b{display:block;font-weight:400;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chr .w s{display:block;text-decoration:none;font-size:15px;color:var(--sub);margin-top:2px}
+.chr .m{width:44px;flex:none;font-size:15px;color:var(--sub);text-align:right}
+.chr .w{flex:1;min-width:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chr .x{flex:none;font-size:15px;color:var(--sub)}
 .chr.sel .m,.chr.sel .x{color:var(--fg)}
 .plr{display:block;width:100%;padding:10px 0}
 .pgap{height:8px}
-.plr .a{display:flex;align-items:center;gap:14px;font-size:17px}
+.plr .a{display:flex;align-items:center;gap:12px;font-size:17px}
 .plr .a span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.plr .b{font-size:15px;color:var(--sub);margin:2px 0 0 22px}
+.plr .b{display:block;font-size:15px;color:var(--sub);margin:2px 0 0 32px}
 .plr .lw{display:block;margin:8px 0 0 22px}
 .plr .lw i{display:block;height:3px}
 .view.root{padding-top:calc(env(safe-area-inset-top) + 14px)}
@@ -399,13 +392,20 @@ function pitchH(list, H, col, hit){
   // Hemmalaget till vänster, som i rubriken: deras skott mot vänster mål
   function pt(x){ var home = x.team === H; return [home ? 105 - x.x * 1.05 : x.x * 1.05, home ? 68 - x.y * .68 : x.y * .68] }
   function dot(x){
-    var p = pt(x), r = 0.9 + Math.sqrt(x.xg) * 3, on = !hit || hit(x), c = on ? col[x.team] || "var(--sub)" : "var(--pl)"
-    return '<circle data-si="' + x.i + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + r.toFixed(2) + '" fill="' + (x.k === "goal" ? c : "var(--bg)") + '" stroke="' + c + '" stroke-width="' + (hit && on ? .7 : .45) + '"/>'
+    var p = pt(x), on = !hit || hit(x), c = on ? col[x.team] || "var(--sub)" : "var(--pl)"
+    return '<g data-si="' + x.i + '">' + symSvg(p[0].toFixed(1), p[1].toFixed(1), symR(x.xg).toFixed(2), x.k, c, hit && on ? .7 : .45) + '</g>'
   }
   var pts = list.filter(function(x){ return x.x != null && x.y != null }).sort(function(a, b){ return b.xg - a.xg })
   var off = hit ? pts.filter(function(x){ return !hit(x) }) : pts, onl = hit ? pts.filter(hit) : []
   return '<svg class="pitch" viewBox="-.5 -.5 106 69">' + g + off.map(dot).join("") + onl.map(dot).join("") + '</svg>'
 }
+// Ett tecken per skott: fyllt är mål, ring med prick är på mål, tom ring är allt annat. Storleken är chansens kvalitet.
+function symR(xg){ return 0.9 + Math.sqrt(xg) * 3 }
+function symSvg(cx, cy, r, k, c, sw){
+  return k === "goal" ? '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + c + '"/>'
+    : '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="var(--bg)" stroke="' + c + '" stroke-width="' + sw + '"/>' + (k === "on" ? '<circle cx="' + cx + '" cy="' + cy + '" r="' + (sw * 1.1) + '" fill="' + c + '"/>' : "")
+}
+function sym(k, xg, c){ var r = (2.6 + Math.sqrt(xg || 0) * 7).toFixed(1); return '<svg class="sym" viewBox="0 0 20 20">' + symSvg(10, 10, r, k, c, 1.4) + '</svg>' }
 function scoreS(h, a){ return escH(h) + "–" + escH(a) }
 function statOf(sum, name, i){
   var t = sum.boxscore && sum.boxscore.teams && sum.boxscore.teams[i]
@@ -476,22 +476,18 @@ function matchBar(){
       all.filter(function(m){ return m.state === "pre" && sameDay(m.t) }).filter(isArs)[0] ||
       A.ars.filter(function(m){ return m.state === "pre" })[0] || A.ars[0]
     if (!top){ el.innerHTML = ""; return }
-    var more = live.length > 1 ? "  +" + (live.length - 1) : ""
-    var mid = top.state === "pre" ? " – " : " " + scoreS(top.h.score, top.a.score) + " "
-    el.innerHTML = (top.state === "in" ? '<i class="live"></i>' : "") + '<span class="n">' + escH(top.h.team.displayName) + mid + escH(top.a.team.displayName) + '</span>' +
-      '<span class="w">' + escH(whenS(top)) + more + '</span>'
+    el.innerHTML = rowH(top)
   }).catch(function(){})
 }
-function rowsH(list){
-  return list.map(function(m){
-    var i = ROWS.push(m) - 1, post = m.state === "post", hs = +m.h.score, as = +m.a.score
-    var loH = post && hs < as, loA = post && as < hs, pre = m.state === "pre"
-    var when = m.state === "in" ? '<i class="live"></i>' + escH(minuteOf(m.st)) : pre ? (sameDay(m.t) ? "" : escH(tomorrow(m.t) ? "i morgon" : dateS(m.t)) + "<br>") + timeS(m.t) : escH(sameDay(m.t) ? "Slut" : dateS(m.t))
-    return '<button class="mrow" data-mi="' + i + '"><span class="mm">' + when + '</span><span class="tt">' +
-      '<span class="tr' + (loH ? " lo" : "") + '"><span>' + escH(m.h.team.displayName) + '</span><span>' + (pre ? "" : escH(m.h.score)) + '</span></span>' +
-      '<span class="tr' + (loA ? " lo" : "") + '"><span>' + escH(m.a.team.displayName) + '</span><span>' + (pre ? "" : escH(m.a.score)) + '</span></span></span></button>'
-  }).join("")
+function rowH(m, i){
+  var post = m.state === "post", hs = +m.h.score, as = +m.a.score
+  var loH = post && hs < as, loA = post && as < hs, pre = m.state === "pre"
+  var when = m.state === "in" ? '<i class="live"></i>' + escH(minuteOf(m.st)) : pre ? (sameDay(m.t) ? "" : escH(tomorrow(m.t) ? "i morgon" : dateS(m.t)) + "<br>") + timeS(m.t) : escH(sameDay(m.t) ? "Slut" : dateS(m.t))
+  return '<span class="mrow"' + (i != null ? ' data-mi="' + i + '"' : "") + '><span class="mm">' + when + '</span><span class="tt">' +
+    '<span class="tr' + (loH ? " lo" : "") + '"><span>' + escH(m.h.team.displayName) + '</span><span>' + (pre ? "" : escH(m.h.score)) + '</span></span>' +
+    '<span class="tr' + (loA ? " lo" : "") + '"><span>' + escH(m.a.team.displayName) + '</span><span>' + (pre ? "" : escH(m.a.score)) + '</span></span></span></span>'
 }
+function rowsH(list){ return list.map(function(m){ return rowH(m, ROWS.push(m) - 1) }).join("") }
 function listH(){
   ROWS = []
   if (!ALLM) return '<div class="empty">…</div>'
@@ -581,26 +577,22 @@ function matchH(sum){
   h += pitchH(list, H, col, hit)
   function dot(k, c){ return '<i class="dot' + (k === "goal" ? " f" : "") + '" style="--tc:' + c + '"></i>' }
   if (MSEG < 2){
-    var k = ids.indexOf(MSEL), cur = sh[MSEL]
-    h += '<div class="pinfo"><button class="pv" data-step="1"' + (MSEL < 0 || k < ids.length - 1 ? "" : " disabled") + '></button><span class="t">' +
-      (cur ? '<b>' + escH(cur.who) + '</b><s>' + escH(cur.m) + '</s><s>' + word[cur.k] + '</s><s>' + est + nf(cur.xg, 2) + '</s>' : "") +
-      '</span><button class="nx" data-step="-1"' + (MSEL < 0 || k > 0 ? "" : " disabled") + '></button></div>'
+    var cur = sh[MSEL]
+    h += '<div class="pinfo">' + (cur ? '<b>' + escH(cur.who) + '</b><s>' + escH(cur.m) + '</s><s>' + word[cur.k] + '</s><s>' + est + nf(cur.xg, 2) + '</s>' : "") + '</div>'
     h += list.map(function(x){
       var on = !hit || hit(x)
-      return '<button class="chr' + (on ? "" : " dim") + '" data-si="' + x.i + '"><span class="m">' + escH(x.m) + '</span>' + dot(x.k, on ? col[x.team] : "var(--pl)") +
-        '<span class="w"><b>' + escH(x.who) + '</b><s>' + word[x.k] + '</s></span><span class="x">' + est + nf(x.xg, 2) + '</span></button>'
+      return '<button class="chr' + (on ? "" : " dim") + '" data-si="' + x.i + '"><span class="m">' + escH(x.m) + '</span>' + sym(x.k, x.xg, on ? col[x.team] : "var(--pl)") +
+        '<span class="w">' + escH(x.who) + '</span><span class="x">' + est + nf(x.xg, 2) + '</span></button>'
     }).join("")
     if (!list.length) h += '<div class="empty">' + (MSEG === 0 ? "Inga höjdpunkter än" : "Inga skott än") + '</div>'
   } else {
     var by = {}
     sh.forEach(function(x){ var q = keyOf(x); var o = by[q] || (by[q] = { key: q, who: x.who, team: x.team, xg: 0, n: 0, on: 0, g: 0 }); o.xg += x.xg; o.n++; if (x.k === "on" || x.k === "goal") o.on++; if (x.k === "goal") o.g++ })
     var pl = Object.keys(by).map(function(q){ return by[q] }).sort(function(a, b){ return b.xg - a.xg })
-    var max = pl.length ? pl[0].xg || 1 : 1
     h += '<div class="pgap"></div>' + pl.map(function(o){
       var on = !MPL || MPL === o.key, c = on ? col[o.team] : "var(--pl)"
-      return '<button class="plr' + (on ? "" : " dim") + '" data-pl="' + escH(o.key) + '"><span class="a">' + dot(o.g ? "goal" : "", c) + '<span>' + escH(o.who) + '</span>' + est + nf(o.xg, 2) + '</span>' +
-        '<span class="b">' + (o.g ? o.g + " mål, " : "") + o.n + ' skott, ' + o.on + ' på mål</span>' +
-        '<span class="lw"><i style="width:' + Math.max(2, Math.round(o.xg / max * 100)) + '%;background:' + c + '"></i></span></button>'
+      return '<button class="plr' + (on ? "" : " dim") + '" data-pl="' + escH(o.key) + '"><span class="a">' + sym(o.g ? "goal" : "", 0, c) + '<span>' + escH(o.who) + '</span>' + est + nf(o.xg, 2) + '</span>' +
+        '<span class="b">' + (o.g ? o.g + " mål, " : "") + o.n + ' skott, ' + o.on + ' på mål</span></button>'
     }).join("")
   }
   return h
@@ -635,11 +627,6 @@ function openMatch(m){
   v.addEventListener("click", function(e){
     if (!v.__sum) return
     var b = e.target.closest("[data-mseg]"); if (b){ MSEG = parseInt(b.dataset.mseg); MPL = ""; MSEL = -1; re(); return }
-    b = e.target.closest("[data-step]"); if (b){
-      if (b.disabled) return
-      var order = MORDER, st = parseInt(b.dataset.step), k = MSEL < 0 ? (st > 0 ? 0 : order.length - 1) : order.indexOf(MSEL) + st
-      if (order[k] != null){ MSEL = order[k]; re() } return
-    }
     b = e.target.closest("[data-si]"); if (b){
       var i = +b.getAttribute("data-si")
       if (MSEG === 2){ var x = SHOTS[i]; if (x){ var q = x.who + "|" + x.team; MPL = MPL === q ? "" : q } }
