@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795872390870"
+  var V = "1795873506964"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -34,6 +34,10 @@ html,body{min-height:100vh;min-height:100lvh}
 .view,.sheet,#lb{bottom:auto;height:100vh;height:100lvh}
 #reader{bottom:auto;height:calc(100lvh - env(safe-area-inset-top) - 14px)}
 /* Match */
+.ld{position:relative;width:24px;height:24px;margin:96px auto}
+.ld::before,.ld::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--fg);animation:orb 1.1s linear infinite}
+.ld::after{animation-delay:-.55s}
+@keyframes orb{from{transform:rotate(0) translateX(6px)}to{transform:rotate(360deg) translateX(6px)}}
 :root{--pl:#262626}
 @media (prefers-color-scheme: light){:root{--pl:#dcdcda}}
 .mv,#mbar{font-family:ui-serif,"New York",Charter,Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
@@ -61,7 +65,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .mh .ms{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub);margin-bottom:14px}
 .mh .mt{display:flex;align-items:center;gap:10px;padding:6px 0}
 .mh .mt .n{flex:1;min-width:0;font-size:22px;line-height:1.2}
-.mh .mt .s{font-size:30px;line-height:1}
+.mh .mt .s{font-size:22px;line-height:1.2}
 .mh .mt.lo{color:var(--sub)}
 .cr{width:30px;height:30px;object-fit:contain;flex:none;filter:url(#duoL)}
 @media (prefers-color-scheme: dark){.cr{filter:url(#duoD)}}
@@ -504,7 +508,7 @@ var MBYID = {}
 function rowsH(list){ return list.map(function(m){ MBYID[m.lg + ":" + m.id] = m; return rowH(m, m.lg + ":" + m.id) }).join("") }
 function listH(){
   ROWS = []
-  if (!ALLM) return '<div class="empty">…</div>'
+  if (!ALLM) return '<div class="ld"></div>'
   var h = ""
   if (ALLM.ars.length) h += '<div class="sec"><span>Arsenal</span><button class="go" data-season="1">Säsongen</button></div>' + rowsH(ALLM.ars)
   ALLM.comps.forEach(function(c){ h += '<div class="sec">' + escH(c.name) + '</div>' + rowsH(c.list) })
@@ -615,7 +619,8 @@ function matchH(sum){
 function openMatch(m){
   if (!m) return
   MSEL = -1; MPL = ""
-  var v = pushView("Match", '<div class="empty">…</div>'); v.classList.add("mv", "wh")
+  var v = pushView("Match", '<div class="ld"></div>'); v.classList.add("mv", "wh")
+  function draw(){ var y = v.scrollTop; v.innerHTML = matchH(v.__sum); v.scrollTop = y; delete v.dataset.wait; if (v.__wheelDots) v.__wheelDots() }
   function load(){
     loadSummary(m).then(function(sum){
       if (!v.isConnected) return
@@ -625,13 +630,14 @@ function openMatch(m){
       var tm = teamsOf(sum)
       if (tm && tm.st.type.state !== "pre" && (!m.__coreT || Date.now() - m.__coreT > 60000)){
         m.__coreT = Date.now()
+        var first = !m.__core, done = false
+        var finish = function(){ if (done) return; done = true; if (v.isConnected && v.__sum) draw() }
         loadCore(m, [String(tm.h.team.id), String(tm.a.team.id)]).then(function(c){
-          m.__core = c; if (!v.isConnected || !v.__sum) return
-          v.__sum.__core = c; var y = v.scrollTop; v.innerHTML = matchH(v.__sum); v.scrollTop = y
-        }).catch(function(){})
+          m.__core = c; if (v.__sum) v.__sum.__core = c; finish()
+        }).catch(finish)
+        if (first){ setTimeout(finish, 5000); return }   // första gången: visa inget förrän allt finns
       }
-      var y = v.scrollTop; v.innerHTML = matchH(sum); v.scrollTop = y
-      delete v.dataset.wait
+      draw()
     }).catch(function(){ if (v.isConnected && !v.__sum) v.innerHTML = '<div class="empty">Når inte matchdatan</div>' })
   }
   load()
@@ -664,6 +670,7 @@ function openMatch(m){
     dots.forEach(function(d, n){ d.classList.toggle("c", n === at); d.classList.toggle("r", n < at) })
   }
   v.__wheelDots = wheelDots
+  v.__wheelReset = function(){ MSEL = -1; MPL = ""; if (v.__sum) re() }
   setTop()
   v.addEventListener("click", function(e){
     if (!v.__sum) return
@@ -924,7 +931,12 @@ function toTop(){
   w.addEventListener("touchstart", function(e){
     e.preventDefault(); audioOn()
     onKnob = !!e.target.closest("#knob"); a0 = ang(e.touches[0]); acc = 0; moved = 0; held = false
-    if (STACK.length > 1){ clearTimeout(ht2); w.classList.add("touch"); return }
+    if (STACK.length > 1){
+      clearTimeout(ht2); w.classList.add("touch")
+      var cv = current().el
+      if (cv.__wheelReset) ht2 = setTimeout(function(){ held = true; cv.__wheelReset(); tick(.5) }, 450)
+      return
+    }
     w.classList.add("touch"); if (WB && onKnob) $("knob").classList.add("down")
     // Håll in den lilla cirkeln: till början.
     // Håll in mitten på det stora hjulet: till första inlägget.
@@ -953,7 +965,7 @@ function toTop(){
     e.preventDefault(); clearTimeout(ht2)
     w.classList.remove("touch"); $("knob").classList.remove("down")
     if (held){ held = false; a0 = null; return }
-    if (STACK.length > 1){ a0 = null; return }
+    if (STACK.length > 1){ var cw = current().el.__wheel; if (cw && moved < 8) cw(1); a0 = null; return }
     if (!WB){ wheelOpen(); tick(.3); return }
     if (PULLD) pullRelease()
     else if (onKnob && moved < 8) wheelClose()
