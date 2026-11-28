@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795877548518"
+  var V = "1795883148358"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -138,8 +138,8 @@ html,body{min-height:100vh;min-height:100lvh}
 .who{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
 .tag{font-size:15px;line-height:22px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;flex:none;display:flex;align-items:center;gap:6px}
 .tag .rp{width:15px;height:15px;flex:none}
-.ctx{display:block;width:100%;text-align:left;margin-top:12px;font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:15px;line-height:1.35;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ctx b{font-family:-apple-system,system-ui,sans-serif;font-weight:400;color:var(--fg);margin-right:6px}
+.q.ctx{text-align:left;margin-bottom:-2px}
+.q.ctx .t1{-webkit-line-clamp:3;color:var(--sub)}
 .av{width:32px;height:32px;border-radius:50%;background:var(--av) center/cover no-repeat;flex:none}
 .big .av{width:44px;height:44px}
 .who .n{font-size:17px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -283,7 +283,7 @@ function postH(p, big){
     '<button class="who" data-profile="' + escH(p.did) + '"><span class="av"' + bg(p.avatar) + '></span><span style="min-width:0">' +
     '<div class="n">' + escH(p.name) + '</div><div class="h">' + (big ? '@' + escH(p.handle) : escH(p.time)) + '</div></span></button>' +
     (tag ? '<span class="tag">' + tag + '</span>' : '') + '</div>' +
-    (p.parent && !big ? '<button class="ctx" data-post="' + escH(p.parent.uri) + '"><b>' + escH(p.parent.name) + '</b>' + escH(p.parent.text) + '</button>' : '') +
+    (p.parent && !big ? '<button class="q ctx" data-post="' + escH(p.parent.uri) + '"><div class="t2">' + escH(p.parent.name) + '</div><div class="t1">' + escH(p.parent.text) + '</div></button>' : '') +
     '<div class="txt">' + txtH(p) + '</div>' + embedH(p.embed) +
     (big ? '<div class="rc">' + escH(p.full) + '</div>' : p.replies ? '<div class="rc">' + p.replies + (p.replies === 1 ? ' svar' : ' svar') + '</div>' : '') + '</div>'
 }
