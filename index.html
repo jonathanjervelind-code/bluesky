@@ -1,5 +1,16 @@
 <!doctype html>
 <html><head>
+<script>
+// GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
+// och laddar om direkt om det finns en nyare.
+(function(){
+  var V = "1795864307810"
+  fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
+    v = v.trim()
+    if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
+  }).catch(function(){})
+})()
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
