@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795877184204"
+  var V = "1795877497441"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -101,6 +101,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .seg button{font-size:15px;color:var(--sub);padding:0;transition:color .15s}
 .seg button.on{color:var(--fg)}
 .pitch{display:block;width:100%;margin-top:20px}
+.wbox>.pitch:first-child{margin-top:0}
 .pitch circle{cursor:pointer}
 .pinfo{height:46px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .pinfo .chr{padding:12px 0}
@@ -115,7 +116,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .chr .m{flex:none;font-size:15px;color:var(--sub);text-align:right}
 .chr.sel .m,.chr.sel .x{color:var(--fg)}
 .plr{display:block;width:100%;padding:10px 0}
-.pgap{height:8px}
+.pgap{height:14px}
 .plr .a{display:flex;align-items:center;gap:12px;font-size:17px}
 .plr .a span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plr .b{display:block;font-size:15px;color:var(--sub);margin:2px 0 0 32px}
@@ -123,7 +124,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .plr .lw i{display:block;height:3px}
 .view.root{padding-top:calc(env(safe-area-inset-top) + 66px)}
 .bar{position:relative;height:44px;display:flex;align-items:center;justify-content:center}
-.bar .l{font-size:15px;color:var(--sub)}
+.bar .l{font-size:15px;color:var(--sub);font-family:ui-serif,"New York",Charter,Georgia,serif}
 .back{position:absolute;left:12px;top:0;width:44px;height:44px;opacity:0;pointer-events:none;transition:opacity .2s}
 .back.on{opacity:1;pointer-events:auto}
 .back::before{content:"";position:absolute;left:10px;top:16px;width:11px;height:11px;border-left:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);transform:rotate(45deg)}
@@ -232,7 +233,7 @@ body.reading .view.root{visibility:hidden}
 #topbtn{position:fixed;left:0;right:0;top:0;height:max(20px,env(safe-area-inset-top));z-index:7}
 </style></head>
 <body>
-<div class="top"><div class="bar"><button class="back" id="back" aria-label="Tillbaka"></button></div></div>
+<div class="top"><div class="bar"><button class="back" id="back" aria-label="Tillbaka"></button><span class="l" id="barl"></span></div></div>
 <label id="hap" aria-hidden="true"><input type="checkbox" switch></label>
 <div id="pull"></div>
 <div id="note"></div>
@@ -323,7 +324,7 @@ function pushView(label, pre){
 }
 function popView(){
   if (STACK.length < 2) return
-  MWM = false
+  MWM = false; $("barl").textContent = ""
   var s = STACK.pop(), under = current().el
   if (s.el.dataset.wait) SKIP++   // svaret till den här sidan ska inte hamna på sidan under
   s.el.classList.remove("drag"); under.classList.remove("drag")
@@ -743,7 +744,7 @@ function matchH(sum){
   }
   // Hjulläget: bara sidan, inget resultat
   if (MSEG < 1 || MSEG > 3) MSEG = 1
-  h = '<div class="wt">' + ["", "Höjdpunkter", "Alla skott", "Spelare"][MSEG] + '</div>'
+  h = ""
   var word = { goal: "Mål", on: "Räddad", off: "Utanför", blk: "Blockerad", post: "Stolpe" }
   var list = sh.slice().reverse()
   if (MSEG === 1) list = list.filter(function(x){ return x.k === "goal" || x.k === "post" || x.xg >= 0.3 })
@@ -759,7 +760,7 @@ function matchH(sum){
     var cur = sh[MSEL]; MPORDER = []
     function crow(x, on, tag){ return '<' + tag + ' class="chr' + (on ? "" : " dim") + '" data-si="' + x.i + '">' + sym(x.k, x.xg, on ? col[x.team] : "var(--pl)") +
       '<span class="x">' + est + nf(x.xg, 2) + '</span><span class="w"><span class="n">' + escH(x.who) + '</span><s>' + word[x.k] + '</s></span><span class="m">' + escH(x.m) + '</span></' + tag + '>' }
-    h += '<div class="pinfo">' + (cur ? crow(cur, true, "div") : "") + '</div>'
+    h += '<div class="pgap"></div>'
     h += list.map(function(x){
       var on = !hit || hit(x)
       return crow(x, on, "button")
@@ -782,6 +783,7 @@ function openMatch(m){
   MSEL = -1; MPL = ""; MWM = false; MSEG = 0
   var v = pushView("Match", '<div class="ld"></div>'); v.classList.add("mv", "wh")
   function paint(top){
+    $("barl").textContent = MWM ? ["", "Höjdpunkter", "Alla skott", "Spelare"][MSEG] : ""
     var ob = v.querySelector(".wbox"), y = top ? 0 : ob ? ob.scrollTop : v.scrollTop
     v.innerHTML = MWM ? '<div class="wbox">' + matchH(v.__sum) + '</div>' : matchH(v.__sum)
     var nb = v.querySelector(".wbox"); if (nb) nb.scrollTop = y; else v.scrollTop = y
@@ -1135,8 +1137,15 @@ function toTop(){
     if ((!WB && !mw) || a0 === null) return
     var a = ang(e.touches[0]), d = a - a0
     if (d > 180) d -= 360; if (d < -180) d += 360
-    a0 = a; acc += d; moved += Math.abs(d)
+    a0 = a; moved += Math.abs(d)
     if (moved > 8){ clearTimeout(ht2); $("knob").classList.remove("down") }
+    // Förbi toppen: dra följer snurret mjukt i stället för i hack
+    if (!mw && CUR === 0 && !LOADING && (PULLRAW > 0 || (d < 0 && acc + d <= 0))){
+      var r = PULLRAW - d * 1.4
+      if (r <= 0){ pullDot(0); PULLD = 0; acc = Math.max(0, -r / 1.4) } else { pullDot(r); acc = 0 }
+      return
+    }
+    acc += d
     while (acc >= 28){ acc -= 28; mw ? mw(1) : step(1) }
     while (acc <= -28){ acc += 28; mw ? mw(-1) : step(-1) }
   }, {passive:false})
