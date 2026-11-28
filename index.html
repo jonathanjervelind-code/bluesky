@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795875822151"
+  var V = "1795875887471"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -49,10 +49,12 @@ html,body{min-height:100vh;min-height:100lvh}
 @keyframes orb{from{transform:rotate(0) translateX(6px)}to{transform:rotate(360deg) translateX(6px)}}
 :root{--pl:#262626}
 @media (prefers-color-scheme: light){:root{--pl:#dcdcda}}
-.mv,#mbar{font-family:ui-serif,"New York",Charter,Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
+.mv,#note{font-family:ui-serif,"New York",Charter,Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
 .mv button{font:inherit;color:inherit;text-align:left}
-#mbar{display:block;min-height:68px;margin:0 0 4px;box-shadow:inset 0 -1px 0 var(--line)}
-#mbar .mrow{border-top:0;padding:2px 0 18px}
+#note{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 48px);z-index:6;background:var(--panel);border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.12);opacity:0;transform:translateY(-16px);pointer-events:none;transition:opacity .3s,transform .4s cubic-bezier(.2,.8,.2,1)}
+#note.on{opacity:1;transform:none;pointer-events:auto}
+#note .nt{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub)}
+#note .nn{font-size:17px;margin-top:4px}
 .live{display:inline-block;width:6px;height:6px;border-radius:50%;background:#3cb55e;flex:none;animation:lv 2.4s ease-in-out infinite}
 @keyframes lv{50%{opacity:.35}}
 .mv .sec{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;color:var(--sub);margin:32px 0 10px}
@@ -220,6 +222,7 @@ body.reading .view.root{visibility:hidden}
 <div class="top"><div class="bar"><button class="back" id="back" aria-label="Tillbaka"></button></div></div>
 <label id="hap" aria-hidden="true"><input type="checkbox" switch></label>
 <div id="pull"></div>
+<div id="note"></div>
 <svg width="0" height="0" style="position:absolute"><defs>
 <filter id="duoL" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".047 .047 .98 .98"/><feFuncG type="table" tableValues=".047 .047 .98 .98"/><feFuncB type="table" tableValues=".047 .047 .973 .973"/></feComponentTransfer></filter>
 <filter id="duoD" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".031 .031 .961 .961"/><feFuncG type="table" tableValues=".031 .031 .961 .961"/><feFuncB type="table" tableValues=".031 .031 .953 .953"/></feComponentTransfer></filter>
@@ -569,21 +572,36 @@ function moreNews(){
   if (NEWSN >= NEWS.length) m.remove()
   ring()
 }
-var MBARH = ""; try { MBARH = localStorage.getItem("bsky:mbar") || "" } catch (e) {}
-function matchBar(){
-  var el = $("mbar"); if (!el) return
+// Notiser: en liten ruta glider ner när en intressant match snart börjar eller har börjat. Försvinner efter fem sekunder.
+var BIG = ["Arsenal", "Manchester City", "Liverpool", "Chelsea", "Manchester United", "Tottenham Hotspur", "Newcastle United", "Real Madrid", "Barcelona", "Bayern Munich", "Paris Saint-Germain", "Internazionale", "Juventus", "AC Milan", "Borussia Dortmund", "Atletico Madrid"]
+function bigM(m){ var a = m.h.team.displayName, b = m.a.team.displayName; return isArs(m) || (BIG.indexOf(a) >= 0 && BIG.indexOf(b) >= 0) }
+var NOTED = {}; try { NOTED = JSON.parse(sessionStorage.getItem("bsky:noted") || "{}") } catch (e) {}
+var NOTEQ = [], NOTEON = false, NOTET = 0
+function checkNotes(){
+  if (document.hidden) return
   loadAll().then(function(A){
-    var all = [].concat.apply([], A.comps.map(function(c){ return c.list }))
-    var live = all.filter(function(m){ return m.state === "in" })
-    var top = live.filter(isArs)[0] || live[0] || A.ars.filter(function(m){ return m.state === "in" })[0] ||
-      all.filter(function(m){ return m.state === "pre" && sameDay(m.t) }).filter(isArs)[0] ||
-      A.ars.filter(function(m){ return m.state === "pre" })[0] || A.ars[0]
-    if (!top) return
-    var h = rowH(top); if (h === MBARH) return
-    MBARH = h; try { localStorage.setItem("bsky:mbar", h) } catch (e) {}
-    var cur = $("mbar"); if (cur) cur.innerHTML = h
+    var all = [].concat.apply([], A.comps.map(function(c){ return c.list })).concat(A.ars), now = Date.now()
+    all.forEach(function(m){
+      if (!bigM(m)) return
+      var soon = m.state === "pre" && m.t - now < 15 * 60e3 && m.t - now > -5 * 60e3, key = m.id + (soon ? ":soon" : ":live")
+      if (!(soon || m.state === "in") || NOTED[key]) return
+      NOTED[key] = 1; MBYID[m.lg + ":" + m.id] = m
+      NOTEQ.push({ m: m, sub: soon ? "Börjar " + timeS(m.t) : "Live" })
+    })
+    try { sessionStorage.setItem("bsky:noted", JSON.stringify(NOTED)) } catch (e) {}
+    nextNote()
   }).catch(function(){})
 }
+function nextNote(){
+  if (NOTEON || !NOTEQ.length) return
+  var n = NOTEQ.shift(), m = n.m, el = $("note")
+  el.dataset.mi = m.lg + ":" + m.id
+  el.innerHTML = '<div class="nt">' + (m.state === "in" ? '<i class="live"></i>' : "") + escH(n.sub) + '</div><div class="nn">' + escH(m.h.team.displayName) + (m.state === "in" ? " " + scoreS(m.h.score, m.a.score) + " " : " – ") + escH(m.a.team.displayName) + '</div>'
+  NOTEON = true; el.classList.add("on")
+  clearTimeout(NOTET); NOTET = setTimeout(hideNote, 5000)
+}
+function hideNote(){ clearTimeout(NOTET); $("note").classList.remove("on"); setTimeout(function(){ NOTEON = false; nextNote() }, 400) }
+setTimeout(checkNotes, 3000); setInterval(checkNotes, 60000)
 function rowH(m, i){
   var post = m.state === "post", hs = +m.h.score, as = +m.a.score
   var loH = post && hs < as, loA = post && as < hs, pre = m.state === "pre"
@@ -796,7 +814,7 @@ function show(d){
     d.posts.forEach(function(p, i){ if (i === d.seenAt && i > 0) h += '<div class="caught">Du är ikapp</div>'; h += postH(p) })
     if (!d.end) h += '<div class="empty" data-more="feed">…</div>'
     if (d.more){ var m = v.querySelector("[data-more]"); if (m) m.remove(); v.insertAdjacentHTML("beforeend", h) }
-    else { v.innerHTML = secH() + '<div id="mbar">' + MBARH + '</div>' + (h || '<div class="empty">' + (d.mode === "all" ? "Inget i flödet" : "Inget om Arsenal just nu") + '</div>'); v.scrollTop = 0; CUR = 0; matchBar() }
+    else { v.innerHTML = secH() + (h || '<div class="empty">' + (d.mode === "all" ? "Inget i flödet" : "Inget om Arsenal just nu") + '</div>'); v.scrollTop = 0; CUR = 0 }
     if (WB && !d.more) render(); else ring()
   } else if (d.view === "post"){
     var h = postH(d.post, true)
@@ -849,7 +867,7 @@ document.addEventListener("click", function(e){
     e.preventDefault(); return
   }
   if (e.target.closest("#topbtn")){ toTop(); return }
-  if (e.target.closest("#mbar")){ openList(); return }
+  var nb = e.target.closest("#note"); if (nb){ hideNote(); var nm = MBYID[nb.dataset.mi]; if (nm) openMatch(nm); return }
   var sb = e.target.closest("[data-sec]"); if (sb){ setSection(sb.dataset.sec); return }
   if (STACK.length === 1){
     var mb = e.target.closest("[data-mi]"); if (mb){ var mm = MBYID[mb.dataset.mi]; if (mm) openMatch(mm); return }
