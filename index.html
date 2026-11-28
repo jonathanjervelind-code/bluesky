@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795864460277"
+  var V = "1795864566493"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -907,6 +907,44 @@ function askLogin(msg) {
       resolve(true)
     }
   })
+}
+// Inloggningen sparas i telefonen och förnyas, i stället för att logga in på nytt varje gång appen öppnas.
+// Lösenordet tas bara bort om Bluesky säger att det är fel, aldrig vid nätverksfel.
+function saveS() { try { Keychain.set("session", JSON.stringify({ accessJwt: SESSION.accessJwt, refreshJwt: SESSION.refreshJwt, did: SESSION.did, handle: SESSION.handle })) } catch (e) {} }
+async function login() {
+  let s = null
+  try { s = JSON.parse(Keychain.get("session") || "null") } catch (e) {}
+  if (s && s.refreshJwt) {
+    SESSION = s
+    try { SESSION = await xrpc("com.atproto.server.refreshSession", {}, null, s.refreshJwt); saveS(); return true }
+    catch (e) { if (!e.code || e.code >= 500) return true }
+  }
+  for (let tries = 0; tries < 3; tries++) {
+    if (!Keychain.contains(K_ID) || !Keychain.contains(K_PW)) { if (!(await askLogin())) return false }
+    try {
+      SESSION = await xrpc("com.atproto.server.createSession", {}, { identifier: Keychain.get(K_ID), password: Keychain.get(K_PW) })
+      saveS(); return true
+    } catch (e) {
+      if (e.code === 401 || e.err === "AuthenticationRequired") {
+        Keychain.remove(K_PW)
+        if (!(await askLogin("Fel användarnamn eller app-lösenord. Användarnamnet är det efter @ på din profil."))) return false
+      } else {
+        await new Promise((r) => setTimeout(r, 1500))
+      }
+    }
+  }
+  return false
+}
+async function api(method, params) {
+  try { return await xrpc(method, params) }
+  catch (e) {
+    if (e.code === 400 && e.err === "ExpiredToken" || e.code === 401) {
+      try { SESSION = await xrpc("com.atproto.server.refreshSession", {}, null, SESSION.refreshJwt); saveS() }
+      catch (e2) { Keychain.remove("session"); await login() }
+      return await xrpc(method, params)
+    }
+    throw e
+  }
 }
 // Spara: läggs i en lista i telefonen
 async function savePost(uri) {
