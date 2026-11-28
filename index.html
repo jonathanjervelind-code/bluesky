@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795875703412"
+  var V = "1795875822151"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -541,9 +541,17 @@ function loadNews(){
     NEWS = out; NEWSN = Math.min(10, out.length)
   })
 }
+var THEME = { world: "Världen", us: "USA", politics: "Politik", business: "Ekonomi", technology: "Teknik", science: "Vetenskap", health: "Hälsa", well: "Hälsa", climate: "Klimat", arts: "Kultur", books: "Böcker", movies: "Film", opinion: "Debatt", style: "Stil", magazine: "Magasin", travel: "Resor", food: "Mat", dining: "Mat", sports: "Sport", nyregion: "New York", upshot: "Analys", realestate: "Bostad", "t-magazine": "Design", education: "Utbildning", obituaries: "Dödsruna", podcasts: "Podd", briefing: "Översikt", "your-money": "Ekonomi", theater: "Teater", music: "Musik", television: "Tv", fashion: "Mode", wirecutter: "Tips" }
+function themeOf(a){
+  if (a.src === "The Athletic") return "Fotboll"
+  var p = a.link.split("nytimes.com/")[1] || "", seg = p.split("/").filter(function(x){ return x && !/^[0-9]+$/.test(x) })
+  if (seg[0] === "us" && seg[1] === "politics") return "Politik"
+  if (seg[0] === "interactive" || seg[0] === "live") seg.shift()
+  return THEME[seg[0]] || "Nyheter"
+}
 function agoS(t){ if (!t) return ""; var m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + " min" : m < 1440 ? Math.round(m / 60) + " tim" : dateS(t) }
 function newsH(a){
-  return '<div class="p nw" data-open="' + escH(a.link) + '"><div class="nsrc">' + escH(a.src) + '  ' + escH(agoS(a.t)) + '</div>' +
+  return '<div class="p nw" data-open="' + escH(a.link) + '"><div class="nsrc">' + escH(themeOf(a)) + '</div>' +
     '<div class="nh">' + escH(a.title) + '</div>' + (a.desc ? '<div class="txt">' + escH(a.desc) + '</div>' : "") +
     (a.img ? '<div class="nimg" style="background-image:url(&quot;' + escH(a.img) + '&quot;)"></div>' : "") + '</div>'
 }
@@ -852,7 +860,11 @@ document.addEventListener("click", function(e){
   if ((b = e.target.closest("[data-full]"))){ $("lbi").style.backgroundImage = 'url("' + b.dataset.full + '")'; $("lb").classList.add("open"); return }
   if (e.target.closest("#back")){ popView(); return }
   var b
-  if ((b = e.target.closest("[data-open]"))){ send("open:" + b.dataset.open); return }
+  if ((b = e.target.closest("[data-open]"))){
+    // Webbappen: öppna i samma tryck, annars blir appen en tom sida när man kommer tillbaka
+    if (location.protocol.indexOf("http") === 0){ window.open(b.dataset.open, "_blank", "noopener"); return }
+    send("open:" + b.dataset.open); return
+  }
   if ((b = e.target.closest("[data-profile]"))){ openProfile(b.dataset.profile); return }
   if ((b = e.target.closest("[data-post]"))){ openPost(b.dataset.post); return }
   if ((b = e.target.closest(".p")) && !b.classList.contains("big")){ openPost(b.dataset.uri); return }
