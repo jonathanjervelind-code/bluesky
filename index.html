@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795875277156"
+  var V = "1795875553554"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -33,6 +33,16 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;text
 html,body{min-height:100vh;min-height:100lvh}
 .view,.sheet,#lb{bottom:auto;height:100vh;height:100lvh}
 #reader{bottom:auto;height:calc(100lvh - env(safe-area-inset-top) - 14px)}
+/* Delar och nyheter */
+#secs{display:flex;gap:24px;padding:0 0 8px;font-size:15px}
+#secs button{color:var(--sub);padding:0;transition:color .15s}
+#secs button.on{color:var(--fg)}
+#secs+#mbar{margin-top:20px}
+.p.fb{padding:0;box-shadow:none;font-family:ui-serif,"New York",Charter,Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
+.nsrc{font-size:15px;color:var(--sub)}
+.nh{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:22px;line-height:1.25;margin-top:8px}
+.nw .txt{margin-top:8px;color:var(--sub)}
+.nimg{margin-top:14px;aspect-ratio:3/2;border-radius:10px;background:var(--img) center/cover no-repeat}
 /* Match */
 .ld{position:relative;width:24px;height:24px;margin:96px auto}
 .ld::before,.ld::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--fg);animation:orb 1.1s linear infinite}
@@ -486,6 +496,71 @@ function minuteOf(st){
 function abbr(c){ return (c.team && (c.team.abbreviation || c.team.shortDisplayName)) || "" }
 function isArs(m){ return m.h.team.id === "359" || m.a.team.id === "359" }
 // Raden överst i flödet finns alltid: pågående match om någon spelas, annars Arsenals nästa
+// Tre delar: Bluesky, Fotboll, Nyheter. Samma lista och samma hjul i alla tre.
+var SECTION = "bsky", LDH = '<div class="ld"></div>'
+function secH(){ return '<div id="secs">' + [["bsky", "Bluesky"], ["fotboll", "Fotboll"], ["news", "Nyheter"]].map(function(x){ return '<button data-sec="' + x[0] + '" class="' + (SECTION === x[0] ? "on" : "") + '">' + x[1] + '</button>' }).join("") + '</div>' }
+function setSection(sec){
+  if (sec === SECTION) return
+  SECTION = sec; CUR = 0
+  var v = rootV(); v.innerHTML = secH() + LDH; v.scrollTop = 0
+  if (sec === "bsky"){ LOADING = true; send("feed") }
+  else if (sec === "news") loadNews(false).then(drawNews)
+  else loadAll().then(drawFoot)
+}
+function drawFoot(){
+  if (SECTION !== "fotboll") return
+  // Varje match är ett eget stopp för hjulet
+  FBWRAP = true; var v = rootV(), h = listH(); FBWRAP = false
+  v.innerHTML = secH() + '<div class="mv">' + h + '</div>'; v.scrollTop = 0; CUR = 0
+  if (WB) render(); else ring()
+}
+// Nyheter: NYT:s förstasida, lite vetenskap och sport från The Athletic. Tio i taget.
+var NEWSF = [["https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml", "New York Times", 6], ["https://rss.nytimes.com/services/xml/rss/nyt/Science.xml", "New York Times", 2], ["https://www.nytimes.com/athletic/rss/news/", "The Athletic", 2]]
+var NEWS = [], NEWSN = 0
+function rss(u, src){
+  return fetch(u, { cache: "no-store" }).then(function(r){ return r.text() }).then(function(t){
+    var x = new DOMParser().parseFromString(t, "text/xml")
+    return Array.prototype.map.call(x.getElementsByTagName("item"), function(it){
+      function g(n){ var e = it.getElementsByTagName(n)[0]; return e ? e.textContent.trim() : "" }
+      var m = it.getElementsByTagName("media:content")[0]
+      return { src: src, title: g("title"), link: g("link"), desc: g("description").replace(/<[^>]+>/g, ""), t: new Date(g("pubDate")).getTime() || 0, img: m ? m.getAttribute("url") : "" }
+    }).filter(function(a){ return a.title && a.link })
+  }).catch(function(){ return [] })
+}
+// The Athletic blandar all sport. Behåll fotboll, släpp tv-tablåer.
+var FOOT = ["premier league", "champions league", "europa league", "arsenal", "chelsea", "liverpool", "tottenham", "manchester", "newcastle", "aston villa", "la liga", "serie a", "bundesliga", "uefa", "fifa", "world cup", "soccer", "football", "transfer", "real madrid", "barcelona", "bayern", "psg", "/football/", "fa cup", "carabao"]
+function isFoot(a){ var t = (a.title + " " + a.desc + " " + a.link).toLowerCase(); if (t.indexOf("how to watch") >= 0 || t.indexOf("how-to-watch") >= 0) return false; return FOOT.some(function(k){ return t.indexOf(k) >= 0 }) }
+function loadNews(){
+  return Promise.all(NEWSF.map(function(f){ return rss(f[0], f[1]).then(function(l){ return f[1] === "The Athletic" ? l.filter(isFoot) : l }) })).then(function(r){
+    var seen = {}, out = [], idx = r.map(function(){ return 0 }), left = true
+    // Blanda: sex från förstasidan, två vetenskap, två sport, sedan samma igen
+    while (left){
+      left = false
+      NEWSF.forEach(function(f, k){ for (var j = 0; j < f[2] && idx[k] < r[k].length; j++){ var a = r[k][idx[k]++]; if (!seen[a.link]){ seen[a.link] = 1; out.push(a) } } if (idx[k] < r[k].length) left = true })
+    }
+    NEWS = out; NEWSN = Math.min(10, out.length)
+  })
+}
+function agoS(t){ if (!t) return ""; var m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + " min" : m < 1440 ? Math.round(m / 60) + " tim" : dateS(t) }
+function newsH(a){
+  return '<div class="p nw" data-open="' + escH(a.link) + '"><div class="nsrc">' + escH(a.src) + '  ' + escH(agoS(a.t)) + '</div>' +
+    '<div class="nh">' + escH(a.title) + '</div>' + (a.desc ? '<div class="txt">' + escH(a.desc) + '</div>' : "") +
+    (a.img ? '<div class="nimg" style="background-image:url(&quot;' + escH(a.img) + '&quot;)"></div>' : "") + '</div>'
+}
+function drawNews(){
+  if (SECTION !== "news") return
+  var v = rootV()
+  v.innerHTML = secH() + (NEWS.length ? NEWS.slice(0, NEWSN).map(newsH).join("") + (NEWSN < NEWS.length ? '<div class="empty" data-more="news">…</div>' : "") : '<div class="empty">Inga nyheter just nu</div>')
+  v.scrollTop = 0; CUR = 0
+  if (WB) render(); else ring()
+}
+function moreNews(){
+  var v = rootV(), m = v.querySelector('[data-more="news"]'); if (!m) return
+  var from = NEWSN; NEWSN = Math.min(NEWS.length, NEWSN + 10)
+  m.insertAdjacentHTML("beforebegin", NEWS.slice(from, NEWSN).map(newsH).join(""))
+  if (NEWSN >= NEWS.length) m.remove()
+  ring()
+}
 var MBARH = ""; try { MBARH = localStorage.getItem("bsky:mbar") || "" } catch (e) {}
 function matchBar(){
   var el = $("mbar"); if (!el) return
@@ -510,7 +585,8 @@ function rowH(m, i){
     '<span class="tr' + (loA ? " lo" : "") + '"><span>' + escH(m.a.team.displayName) + '</span><span>' + (pre ? "" : escH(m.a.score)) + '</span></span></span></span>'
 }
 var MBYID = {}
-function rowsH(list){ return list.map(function(m){ MBYID[m.lg + ":" + m.id] = m; return rowH(m, m.lg + ":" + m.id) }).join("") }
+var FBWRAP = false
+function rowsH(list){ return list.map(function(m){ MBYID[m.lg + ":" + m.id] = m; var r = rowH(m, m.lg + ":" + m.id); return FBWRAP ? '<div class="p fb">' + r + '</div>' : r }).join("") }
 function listH(){
   ROWS = []
   if (!ALLM) return '<div class="ld"></div>'
@@ -706,12 +782,13 @@ function show(d){
     sw.offsetWidth
     sw.classList.remove("drag"); sw.style.transform = ""; sw.style.opacity = ""
   }
+  if (d.view === "feed" && SECTION !== "bsky"){ LOADING = false; return }
   if (d.view === "feed"){
     var h = ""
     d.posts.forEach(function(p, i){ if (i === d.seenAt && i > 0) h += '<div class="caught">Du är ikapp</div>'; h += postH(p) })
     if (!d.end) h += '<div class="empty" data-more="feed">…</div>'
     if (d.more){ var m = v.querySelector("[data-more]"); if (m) m.remove(); v.insertAdjacentHTML("beforeend", h) }
-    else { v.innerHTML = '<div id="mbar">' + MBARH + '</div>' + (h || '<div class="empty">' + (d.mode === "all" ? "Inget i flödet" : "Inget om Arsenal just nu") + '</div>'); v.scrollTop = 0; CUR = 0; matchBar() }
+    else { v.innerHTML = secH() + '<div id="mbar">' + MBARH + '</div>' + (h || '<div class="empty">' + (d.mode === "all" ? "Inget i flödet" : "Inget om Arsenal just nu") + '</div>'); v.scrollTop = 0; CUR = 0; matchBar() }
     if (WB && !d.more) render(); else ring()
   } else if (d.view === "post"){
     var h = postH(d.post, true)
@@ -736,7 +813,7 @@ document.addEventListener("scroll", function(e){
   if (!v.classList || !v.classList.contains("view") || LOADING) return
   if (v.scrollTop + v.clientHeight > v.scrollHeight - 1200){
     var m = v.querySelector("[data-more]")
-    if (m){ LOADING = true; var k = m.dataset.more; send(k === "feed" ? "more" : "pmore:" + k.slice(8)) }
+    if (m){ var k = m.dataset.more; if (k === "news"){ moreNews(); return } LOADING = true; send(k === "feed" ? "more" : "pmore:" + k.slice(8)) }
   }
 }, true)
 
@@ -765,6 +842,11 @@ document.addEventListener("click", function(e){
   }
   if (e.target.closest("#topbtn")){ toTop(); return }
   if (e.target.closest("#mbar")){ openList(); return }
+  var sb = e.target.closest("[data-sec]"); if (sb){ setSection(sb.dataset.sec); return }
+  if (STACK.length === 1){
+    var mb = e.target.closest("[data-mi]"); if (mb){ var mm = MBYID[mb.dataset.mi]; if (mm) openMatch(mm); return }
+    if (e.target.closest("[data-season]")){ openSeason(); return }
+  }
   if (e.target.closest("#lb")){ $("lb").classList.remove("open"); setTimeout(function(){ $("lbi").style.backgroundImage = "" }, 250); return }
   if ((b = e.target.closest("[data-play]"))){ playVideo(b); return }
   if ((b = e.target.closest("[data-full]"))){ $("lbi").style.backgroundImage = 'url("' + b.dataset.full + '")'; $("lb").classList.add("open"); return }
@@ -827,7 +909,7 @@ function pullRelease(){
   var v = pv(), d = $("pull"), go = ARMED, sub = PV && PV !== rootV() ? PV : null
   v.style.transition = ""; v.classList.add("spring"); v.style.transform = ""
   PULLD = 0; ARMED = false
-  if (go){ plopp(); d.classList.remove("armed"); d.classList.add("pop"); if (sub){ if (sub.__refresh) sub.__refresh() } else { LOADING = true; send("feed") } }
+  if (go){ plopp(); d.classList.remove("armed"); d.classList.add("pop"); if (sub){ if (sub.__refresh) sub.__refresh() } else if (SECTION === "news") loadNews().then(drawNews); else if (SECTION === "fotboll") loadAll().then(drawFoot); else { LOADING = true; send("feed") } }
   else { d.classList.remove("armed"); d.style.opacity = 0 }
   setTimeout(function(){ v.classList.remove("spring") }, 600)
   return go
@@ -872,7 +954,7 @@ function render(){
   rin.innerHTML = (el ? el.outerHTML : "") + (all[CUR + 1] ? all[CUR + 1].outerHTML : "") + (all[CUR + 2] ? all[CUR + 2].outerHTML : "")
   OFF = 0; rin.style.transform = ""
   ring()
-  if (CUR >= all.length - 4 && !LOADING){ var m = rootV().querySelector("[data-more]"); if (m){ LOADING = true; send("more") } }
+  if (CUR >= all.length - 4 && !LOADING){ var m = rootV().querySelector("[data-more]"); if (m){ if (m.dataset.more === "news") moreNews(); else { LOADING = true; send("more") } } }
 }
 function goTo(i){ CUR = Math.max(0, Math.min(stops().length - 1, i)); render() }
 function step(dir){
@@ -996,7 +1078,7 @@ function toTop(){
     var t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0
     if (lock === null){
       if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
-      if (Math.abs(dx) > Math.abs(dy) && (under ? dx > 0 : !LOADING)){
+      if (Math.abs(dx) > Math.abs(dy) && (under ? dx > 0 : (!LOADING && SECTION === "bsky"))){
         lock = under ? "back" : "mode"; ease(top, false); if (under) ease(under, false)
         clearTimeout(ht); document.querySelectorAll(".hold").forEach(function(x){ x.classList.remove("hold") })
       } else { lock = "no"; return }
