@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795876798246"
+  var V = "1795877184204"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -36,6 +36,8 @@ html,body{min-height:100vh;min-height:100lvh}
 /* Alla sidor börjar på samma höjd */
 .view>:first-child,.view>:first-child>:first-child,#rin>:first-child{margin-top:0 !important;padding-top:0 !important}
 /* Delar och nyheter */
+.view.root.side{visibility:hidden}
+.view.root.side.peek{visibility:visible}
 .td{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 10px 1px 0;vertical-align:middle}
 .mrow .tr.lo .td{opacity:.45}
 #rin .sec.fbs{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:15px;color:var(--sub);margin:24px 0 10px}
@@ -52,6 +54,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .ld{position:relative;width:24px;height:24px;margin:96px auto}
 .ld::before,.ld::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--fg);animation:orb 1.1s linear infinite}
 .ld::after{animation-delay:-.55s}
+.ld.more{margin:40px auto}
 @keyframes orb{from{transform:rotate(0) translateX(6px)}to{transform:rotate(360deg) translateX(6px)}}
 :root{--pl:#262626}
 @media (prefers-color-scheme: light){:root{--pl:#dcdcda}}
@@ -213,7 +216,7 @@ html,body{min-height:100vh;min-height:100lvh}
 #pull.sub{top:calc(env(safe-area-inset-top) + 34px)}
 #pull.armed{transform:scale(1.8);transition:transform .18s cubic-bezier(.34,1.8,.64,1)}
 #pull.pop{opacity:0 !important;transform:scale(3.2);transition:transform .3s ease-out,opacity .3s ease-out}
-.view.spring{transition:transform .55s cubic-bezier(.34,1.45,.64,1) !important}
+.view.spring,#reader.spring{transition:transform .55s cubic-bezier(.34,1.45,.64,1) !important}
 #reader{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 66px);bottom:0;overflow:hidden;z-index:1;display:none}
 body.reading #reader{display:block}
 #reader{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .38s cubic-bezier(.2,.8,.2,1)}
@@ -308,7 +311,7 @@ function playVideo(box){
 // Ny sida glider in direkt, med det vi redan vet. Resten fylls på när svaret kommer.
 function pushView(label, pre){
   var v = document.createElement("div"); v.className = "view off"
-  v.innerHTML = pre || '<div class="empty">…</div>'
+  v.innerHTML = pre || '<div class="ld"></div>'
   v.dataset.wait = "1"
   $("views").appendChild(v)
   var under = current().el
@@ -331,13 +334,13 @@ function popView(){
 }
 function openPost(uri){
   var p = PD[uri]
-  pushView("Inlägg", p ? postH(p, true) + '<div class="empty">…</div>' : null)
+  pushView("Inlägg", p ? postH(p, true) + '<div class="ld"></div>' : null)
   send("post:" + uri)
   current().el.__refresh = function(){ send("post:" + uri) }
 }
 function openProfile(did){
   var a = AU[did]
-  pushView("Profil", a ? '<div class="prof"><span class="av"' + bg(a.avatar) + '></span><div class="n">' + escH(a.name) + '</div><div class="h">@' + escH(a.handle) + '</div></div><div class="empty">…</div>' : null)
+  pushView("Profil", a ? '<div class="prof"><span class="av"' + bg(a.avatar) + '></span><div class="n">' + escH(a.name) + '</div><div class="h">@' + escH(a.handle) + '</div></div><div class="ld"></div>' : null)
   send("profile:" + did)
   current().el.__refresh = function(){ send("profile:" + did) }
 }
@@ -524,20 +527,31 @@ function isArs(m){ return m.h.team.id === "359" || m.a.team.id === "359" }
 var SECTION = "bsky", LDH = '<div class="ld"></div>'
 // Ingen rubrik: man sveper mellan delarna
 function secH(){ return "" }
+// Varje del har en egen sida som ligger kvar, så bytet är omedelbart och scrollen sparas
+var SECV = {}, CURS = {}, ORDER = ["bsky", "fotboll", "news"]
+function secEl(sec){
+  if (!SECV[sec]){
+    var v = document.createElement("div"); v.className = "view root side"; v.innerHTML = LDH
+    $("views").insertBefore(v, $("views").firstChild); SECV[sec] = v
+    if (sec === "news") loadNews().then(drawNews)
+    else if (sec === "fotboll") loadAll().then(drawFoot)
+  }
+  return SECV[sec]
+}
 function setSection(sec){
   if (sec === SECTION) return
-  SECTION = sec; CUR = 0
-  var v = rootV(); v.innerHTML = secH() + LDH; v.scrollTop = 0
-  if (sec === "bsky"){ LOADING = true; send("feed") }
-  else if (sec === "news") loadNews(false).then(drawNews)
-  else loadAll().then(drawFoot)
+  CURS[SECTION] = CUR
+  var old = SECV[SECTION], nv = secEl(sec)
+  old.classList.add("side"); old.classList.remove("peek"); old.style.transform = ""; old.style.transition = ""
+  nv.classList.remove("side", "peek", "drag"); nv.style.transform = ""; nv.style.transition = ""
+  SECTION = sec; STACK[0].el = nv; CUR = CURS[sec] || 0
+  if (WB) render(); else ring()
 }
 function drawFoot(){
-  if (SECTION !== "fotboll") return
   // Varje match är ett eget stopp för hjulet
-  FBWRAP = true; var v = rootV(), h = listH(); FBWRAP = false
-  v.innerHTML = secH() + '<div class="mv">' + h + '</div>'; v.scrollTop = 0; CUR = 0
-  if (WB) render(); else ring()
+  FBWRAP = true; var v = secEl("fotboll"), h = listH(); FBWRAP = false
+  v.innerHTML = '<div class="mv">' + h + '</div>'; v.scrollTop = 0
+  if (SECTION === "fotboll"){ CUR = 0; if (WB) render(); else ring() }
 }
 // Nyheter: NYT:s förstasida, lite vetenskap och sport från The Athletic. Tio i taget.
 var NEWSF = [["https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml", "New York Times", 6], ["https://rss.nytimes.com/services/xml/rss/nyt/Science.xml", "New York Times", 2], ["https://www.nytimes.com/athletic/rss/news/", "The Athletic", 2]]
@@ -574,21 +588,24 @@ function themeOf(a){
   if (seg[0] === "interactive" || seg[0] === "live") seg.shift()
   return THEME[seg[0]] || "Nyheter"
 }
+// En liten färgprick per ämne, samma prickar som i fotbollen
+var TDOT = { "Världen": "#3d6fa8", "USA": "#7a5c9e", "Politik": "#7a5c9e", "Ekonomi": "#2f8a68", "Vetenskap": "#2a8f9d", "Teknik": "#2a8f9d", "Klimat": "#4f9a4a", "Hälsa": "#2a8f9d",
+  "Kultur": "#c2753b", "Böcker": "#c2753b", "Film": "#c2753b", "Musik": "#c2753b", "Teater": "#c2753b", "Tv": "#c2753b", "Design": "#c2753b", "Stil": "#c2753b", "Mode": "#c2753b", "Magasin": "#c2753b",
+  "Debatt": "#a08348", "Analys": "#a08348", "Fotboll": "#3a8f4a", "Sport": "#3a8f4a" }
 function agoS(t){ if (!t) return ""; var m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + " min" : m < 1440 ? Math.round(m / 60) + " tim" : dateS(t) }
 function newsH(a){
-  return '<div class="p nw" data-open="' + escH(a.link) + '"><div class="nsrc">' + escH(themeOf(a)) + '</div>' +
+  return '<div class="p nw" data-open="' + escH(a.link) + '"><div class="nsrc"><i class="td" style="background:' + (TDOT[themeOf(a)] || "var(--sub)") + '"></i>' + escH(themeOf(a)) + '</div>' +
     '<div class="nh">' + escH(a.title) + '</div>' + (a.desc ? '<div class="txt">' + escH(a.desc) + '</div>' : "") +
     (a.img ? '<div class="nimg" style="background-image:url(&quot;' + escH(a.img) + '&quot;)"></div>' : "") + '</div>'
 }
 function drawNews(){
-  if (SECTION !== "news") return
-  var v = rootV()
-  v.innerHTML = secH() + (NEWS.length ? NEWS.slice(0, NEWSN).map(newsH).join("") + (NEWSN < NEWS.length ? '<div class="empty" data-more="news">…</div>' : "") : '<div class="empty">Inga nyheter just nu</div>')
-  v.scrollTop = 0; CUR = 0
-  if (WB) render(); else ring()
+  var v = secEl("news")
+  v.innerHTML = (NEWS.length ? NEWS.slice(0, NEWSN).map(newsH).join("") + (NEWSN < NEWS.length ? '<div class="ld more" data-more="news"></div>' : "") : '<div class="empty">Inga nyheter just nu</div>')
+  v.scrollTop = 0
+  if (SECTION === "news"){ CUR = 0; if (WB) render(); else ring() }
 }
 function moreNews(){
-  var v = rootV(), m = v.querySelector('[data-more="news"]'); if (!m) return
+  var v = secEl("news"), m = v.querySelector('[data-more="news"]'); if (!m) return
   var from = NEWSN; NEWSN = Math.min(NEWS.length, NEWSN + 10)
   m.insertAdjacentHTML("beforebegin", NEWS.slice(from, NEWSN).map(newsH).join(""))
   if (NEWSN >= NEWS.length) m.remove()
@@ -848,14 +865,14 @@ function show(d){
     sw.offsetWidth
     sw.classList.remove("drag"); sw.style.transform = ""; sw.style.opacity = ""
   }
-  if (d.view === "feed" && SECTION !== "bsky"){ LOADING = false; return }
   if (d.view === "feed"){
+    v = SECV.bsky || v
     var h = ""
     d.posts.forEach(function(p, i){ if (i === d.seenAt && i > 0) h += '<div class="caught">Du är ikapp</div>'; h += postH(p) })
-    if (!d.end) h += '<div class="empty" data-more="feed">…</div>'
+    if (!d.end) h += '<div class="ld more" data-more="feed"></div>'
     if (d.more){ var m = v.querySelector("[data-more]"); if (m) m.remove(); v.insertAdjacentHTML("beforeend", h) }
-    else { v.innerHTML = secH() + (h || '<div class="empty">' + (d.mode === "all" ? "Inget i flödet" : "Inget om Arsenal just nu") + '</div>'); v.scrollTop = 0; CUR = 0 }
-    if (WB && !d.more) render(); else ring()
+    else { v.innerHTML = h || '<div class="empty">Inget i flödet</div>'; v.scrollTop = 0; if (SECTION === "bsky") CUR = 0 }
+    if (SECTION === "bsky"){ if (WB && !d.more) render(); else ring() }
   } else if (d.view === "post"){
     var h = (d.parents || []).map(function(p){ return postH(p) }).join("") + postH(d.post, true)
     if (d.replies.length) h += '<div class="sec">Svar</div>' + d.replies.map(function(p){ return postH(p) }).join("")
@@ -866,7 +883,7 @@ function show(d){
       '<div class="h">@' + escH(d.profile.handle) + '</div>' + (d.profile.bio ? '<div class="b">' + escH(d.profile.bio) + '</div>' : '') +
       '<div class="s">' + d.profile.follows + ' följer, ' + d.profile.followers + ' följare</div></div>'
     h += d.posts.map(function(p){ return postH(p) }).join("")
-    if (!d.end) h += '<div class="empty" data-more="profile:' + escH(d.actor) + '">…</div>'
+    if (!d.end) h += '<div class="ld more" data-more="profile:' + escH(d.actor) + '"></div>'
     if (d.more){ var m = v.querySelector("[data-more]"); if (m) m.remove(); v.insertAdjacentHTML("beforeend", h) }
     else v.innerHTML = h
   }
@@ -965,9 +982,10 @@ function plopp(){
   } catch (e) {}
 }
 // Dra ner i toppen (eller snurra bakåt förbi första inlägget) för att ladda om
-var PULLD = 0, ARMED = false, PV = null
-function pv(){ return PV || rootV() }
-function pullDot(px){ pullTo(px, true) }
+var PULLD = 0, ARMED = false, PV = null, PULLRAW = 0
+function pv(){ return PV || (WB && STACK.length === 1 ? $("reader") : rootV()) }
+// Hjulet bakåt förbi toppen: innehållet glider ner trögt, som när man drar med fingret
+function pullDot(raw){ PULLRAW = Math.max(0, raw); pullTo(Math.round(110 * (1 - Math.exp(-PULLRAW / 150))), false) }
 function pullTo(px, dotOnly){
   var v = pv(), d = $("pull"), arm = px >= 64
   PULLD = px
@@ -978,7 +996,7 @@ function pullTo(px, dotOnly){
 function pullRelease(){
   var v = pv(), d = $("pull"), go = ARMED, sub = PV && PV !== rootV() ? PV : null
   v.style.transition = ""; v.classList.add("spring"); v.style.transform = ""
-  PULLD = 0; ARMED = false
+  PULLD = 0; ARMED = false; PULLRAW = 0
   if (go){ plopp(); d.classList.remove("armed"); d.classList.add("pop"); if (sub){ if (sub.__refresh) sub.__refresh() } else if (SECTION === "news") loadNews().then(drawNews); else if (SECTION === "fotboll") loadAll().then(drawFoot); else { LOADING = true; send("feed") } }
   else { d.classList.remove("armed"); d.style.opacity = 0 }
   setTimeout(function(){ v.classList.remove("spring") }, 600)
@@ -1038,11 +1056,11 @@ function step(dir){
   var all = stops(); if (!all[CUR]) return
   // Ett klick är alltid ett inlägg
   if (dir > 0){
-    if (PULLD){ pullDot(Math.max(0, PULLD - 24)); tick(.15); return }
+    if (PULLD){ pullDot(PULLRAW - 24); tick(.15); return }
     if (CUR + 1 >= all.length) return
     goTo(CUR + 1)
   } else {
-    if (CUR === 0){ if (!LOADING){ pullDot(Math.min(96, PULLD + 24)); tick(.15) } return }
+    if (CUR === 0){ if (!LOADING){ pullDot(PULLRAW + 24); tick(.15) } return }
     goTo(CUR - 1)
   }
   tick(all[CUR].classList.contains("caught") ? .7 : .35)
@@ -1168,9 +1186,14 @@ function toTop(){
       under.style.transform = "translateX(" + (-28 + 28 * x / W) + "%)"
       under.style.opacity = .35 + .65 * x / W
     } else {
-      var r = dx / 2.5   // lite motstånd
-      top.style.transform = "translateX(" + r + "px)"
-      top.style.opacity = 1 - Math.min(.7, Math.abs(r) / 160)
+      // Sidan följer fingret, nästa del glider in bredvid. Finns ingen åt det hållet: tungt motstånd.
+      var ns = ORDER[ORDER.indexOf(SECTION) + (dx < 0 ? 1 : -1)], x = ns ? dx : dx / 3
+      if (top.id === "reader"){ top.style.transform = "translateX(" + x + "px)"; top.style.opacity = 1 - Math.min(.7, Math.abs(x) / 200) }
+      else {
+        top.style.transform = "translateX(" + x + "px)"
+        ORDER.forEach(function(sname){ var e = SECV[sname]; if (e && e !== top && sname !== ns){ e.classList.remove("peek"); e.style.transform = "" } })
+        if (ns){ var nb = secEl(ns); nb.classList.add("peek", "drag"); nb.style.transform = "translateX(" + (x + (dx < 0 ? W : -W)) + "px)" }
+      }
     }
   }, {passive:false})
   document.addEventListener("touchend", function(e){
@@ -1183,23 +1206,38 @@ function toTop(){
       if (dx > W * .35 || v > .45) popView()
       else { top.style.transform = ""; under.style.transform = ""; under.style.opacity = "" }
     } else {
-      // Svep mellan Bluesky, Fotboll och Nyheter
-      var dir = dx > 0 ? 1 : -1, order = ["bsky", "fotboll", "news"], nx = order[order.indexOf(SECTION) - dir]
-      if ((Math.abs(dx) > 70 || Math.abs(v) > .45) && nx){
-        var el = top
-        el.style.transform = "translateX(" + (dir * 40) + "%)"; el.style.opacity = "0"
-        setTimeout(function(){
-          setSection(nx)
-          el.classList.add("drag"); el.style.transform = "translateX(" + (-dir * 40) + "%)"; el.offsetWidth
-          el.classList.remove("drag"); el.style.transform = ""; el.style.opacity = ""
-        }, 220)
-      } else { top.style.transform = ""; top.style.opacity = "" }
+      // Svep mellan Bluesky, Fotboll och Nyheter: glider ut åt ena hållet, nästa glider in från andra
+      var dir = dx > 0 ? 1 : -1, nx = ORDER[ORDER.indexOf(SECTION) - dir], go = (Math.abs(dx) > W * .3 || Math.abs(v) > .4) && nx
+      var EZ = "transform .34s cubic-bezier(.2,.8,.2,1)"
+      if (top.id === "reader"){
+        var r = top
+        if (go){
+          r.style.transition = "transform .16s ease-in, opacity .16s"; r.style.transform = "translateX(" + (dir * 40) + "%)"; r.style.opacity = "0"
+          setTimeout(function(){
+            setSection(nx)
+            r.style.transition = "none"; r.style.transform = "translateX(" + (-dir * 40) + "%)"; r.offsetWidth
+            r.style.transition = EZ + ", opacity .3s"; r.style.transform = ""; r.style.opacity = ""
+            setTimeout(function(){ r.style.transition = "" }, 360)
+          }, 160)
+        } else { r.style.transition = EZ + ", opacity .3s"; r.style.transform = ""; r.style.opacity = ""; setTimeout(function(){ r.style.transition = "" }, 360) }
+      } else {
+        var cur = top, ns2 = ORDER[ORDER.indexOf(SECTION) + (dx < 0 ? 1 : -1)], nb = ns2 && SECV[ns2]
+        cur.style.transition = EZ; if (nb){ nb.classList.remove("drag"); nb.style.transition = EZ }
+        if (go){
+          cur.style.transform = "translateX(" + (dir * W) + "px)"; nb.style.transform = "translateX(0px)"
+          setTimeout(function(){ setSection(nx); cur.style.transition = "" }, 350)
+        } else {
+          cur.style.transform = ""; if (nb) nb.style.transform = "translateX(" + (dx < 0 ? W : -W) + "px)"
+          setTimeout(function(){ cur.style.transition = ""; if (nb){ nb.style.transition = ""; nb.classList.remove("peek"); nb.style.transform = "" } }, 350)
+        }
+      }
     }
     lock = null
   })
 })()
 
-STACK.push({ el: (function(){ var v = document.createElement("div"); v.className = "view root"; v.innerHTML = '<div class="empty">…</div>'; $("views").appendChild(v); return v })(), label: "Flöde" })
+STACK.push({ el: (function(){ var v = document.createElement("div"); v.className = "view root"; v.innerHTML = '<div class="ld"></div>'; $("views").appendChild(v); return v })(), label: "Flöde" })
+SECV.bsky = STACK[0].el
 </script>
 
 <div id="login"><form id="lform" autocomplete="on">
