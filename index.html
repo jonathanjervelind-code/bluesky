@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795871909326"
+  var V = "1795872390870"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -39,7 +39,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .mv,#mbar{font-family:ui-serif,"New York",Charter,Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
 .mv button{font:inherit;color:inherit;text-align:left}
 #mbar:empty{display:none}
-#mbar{display:block;margin-bottom:4px;box-shadow:inset 0 -1px 0 var(--line)}
+#mbar{display:block;margin:28px 0 4px;box-shadow:inset 0 -1px 0 var(--line)}
 #mbar .mrow{border-top:0;padding:2px 0 18px}
 .live{display:inline-block;width:6px;height:6px;border-radius:50%;background:#3cb55e;flex:none;animation:lv 2.4s ease-in-out infinite}
 @keyframes lv{50%{opacity:.35}}
@@ -56,14 +56,15 @@ html,body{min-height:100vh;min-height:100lvh}
 .mrow .tr.lo{color:var(--sub)}
 .mv .more{display:block;width:100%;padding:14px 0;border-top:1px solid var(--line);font-size:15px;color:var(--sub)}
 .view.mv{padding-top:calc(env(safe-area-inset-top) + 64px)}
-.mh{padding:0 0 24px;background:var(--bg);isolation:isolate}
+.view.mv.wh{padding-bottom:calc(env(safe-area-inset-bottom) + 280px)}
+.mh{padding:0 0 24px}
 .mh .ms{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub);margin-bottom:14px}
 .mh .mt{display:flex;align-items:center;gap:10px;padding:6px 0}
 .mh .mt .n{flex:1;min-width:0;font-size:22px;line-height:1.2}
 .mh .mt .s{font-size:30px;line-height:1}
 .mh .mt.lo{color:var(--sub)}
-.cr{width:30px;height:30px;object-fit:contain;flex:none;filter:grayscale(1) contrast(3);mix-blend-mode:multiply}
-@media (prefers-color-scheme: dark){.cr{mix-blend-mode:screen}}
+.cr{width:30px;height:30px;object-fit:contain;flex:none;filter:url(#duoL)}
+@media (prefers-color-scheme: dark){.cr{filter:url(#duoD)}}
 .ks{padding:12px 0}
 .ks .kv{display:flex;justify-content:space-between;align-items:baseline;font-size:17px}
 .ks .kv span:nth-child(2){font-size:15px;color:var(--sub)}
@@ -205,6 +206,10 @@ body.reading .view.root{visibility:hidden}
 <div class="top"><div class="bar"><button class="back" id="back" aria-label="Tillbaka"></button></div></div>
 <label id="hap" aria-hidden="true"><input type="checkbox" switch></label>
 <div id="pull"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+<filter id="duoL" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".047 .047 .98 .98"/><feFuncG type="table" tableValues=".047 .047 .98 .98"/><feFuncB type="table" tableValues=".047 .047 .973 .973"/></feComponentTransfer></filter>
+<filter id="duoD" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".031 .031 .961 .961"/><feFuncG type="table" tableValues=".031 .031 .961 .961"/><feFuncB type="table" tableValues=".031 .031 .953 .953"/></feComponentTransfer></filter>
+</defs></svg>
 <div id="lb"><div id="lbi"></div></div>
 <div id="reader"><div id="rin"></div></div>
 <div id="topbtn"></div>
@@ -306,10 +311,10 @@ function openProfile(did){
   send("profile:" + did)
   current().el.__refresh = function(){ send("profile:" + did) }
 }
-function setTop(){ var on = STACK.length > 1; $("wheel").classList.toggle("gone", on); $("reader").style.visibility = on ? "hidden" : ""; $("back").classList.toggle("on", on); document.querySelector(".top").classList.toggle("on", on) }
+function setTop(){ var on = STACK.length > 1, cw = on && current().el.__wheel; $("wheel").classList.toggle("gone", on && !cw); if (cw && current().el.__wheelDots) current().el.__wheelDots(); else if (!on && STACK.length) ring(); $("reader").style.visibility = on ? "hidden" : ""; $("back").classList.toggle("on", on); document.querySelector(".top").classList.toggle("on", on) }
 
 // ----- Match: Arsenal, data från ESPN -----
-var MSEG = 0, SHOTS = [], MORDER = [], MSEL = -1, MPL = "", MPOLL = 0, MBARPOLL = 0
+var MSEG = 0, MPORDER = [], SHOTS = [], MORDER = [], MSEL = -1, MPL = "", MPOLL = 0, MBARPOLL = 0
 var LEAGUES = ["eng.1", "uefa.champions", "eng.fa", "eng.league_cup"]
 var ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/"
 function jget(u){ return fetch(u, { cache: "no-store" }).then(function(r){ return r.json() }) }
@@ -495,7 +500,8 @@ function rowH(m, i){
     '<span class="tr' + (loH ? " lo" : "") + '"><span>' + escH(m.h.team.displayName) + '</span><span>' + (pre ? "" : escH(m.h.score)) + '</span></span>' +
     '<span class="tr' + (loA ? " lo" : "") + '"><span>' + escH(m.a.team.displayName) + '</span><span>' + (pre ? "" : escH(m.a.score)) + '</span></span></span></span>'
 }
-function rowsH(list){ return list.map(function(m){ return rowH(m, ROWS.push(m) - 1) }).join("") }
+var MBYID = {}
+function rowsH(list){ return list.map(function(m){ MBYID[m.lg + ":" + m.id] = m; return rowH(m, m.lg + ":" + m.id) }).join("") }
 function listH(){
   ROWS = []
   if (!ALLM) return '<div class="empty">…</div>'
@@ -516,7 +522,7 @@ function openList(){
   v.addEventListener("click", function(e){
     if (e.target.closest("[data-season]")){ openSeason(); return }
     var b = e.target.closest("[data-mi]"); if (!b) return
-    var m = ROWS[parseInt(b.dataset.mi)]; if (m) openMatch(m)
+    var m = MBYID[b.dataset.mi]; if (m) openMatch(m)
   })
 }
 // Arsenals hela säsong i ligan och Champions League: kommande först, sedan spelade
@@ -533,7 +539,7 @@ function openSeason(){
   v.__refresh = function(){ return loadAll().then(function(){ if (v.isConnected) v.innerHTML = seasonH() }) }
   v.addEventListener("click", function(e){
     var b = e.target.closest("[data-mi]"); if (!b) return
-    var m = ROWS[parseInt(b.dataset.mi)]; if (m) openMatch(m)
+    var m = MBYID[b.dataset.mi]; if (m) openMatch(m)
   })
 }
 function matchH(sum){
@@ -585,7 +591,7 @@ function matchH(sum){
   h += pitchH(list, H, col, hit)
   function dot(k, c){ return '<i class="dot' + (k === "goal" ? " f" : "") + '" style="--tc:' + c + '"></i>' }
   if (MSEG < 2){
-    var cur = sh[MSEL]
+    var cur = sh[MSEL]; MPORDER = []
     function crow(x, on, tag){ return '<' + tag + ' class="chr' + (on ? "" : " dim") + '" data-si="' + x.i + '">' + sym(x.k, x.xg, on ? col[x.team] : "var(--pl)") +
       '<span class="x">' + est + nf(x.xg, 2) + '</span><span class="w"><span class="n">' + escH(x.who) + '</span><s>' + word[x.k] + '</s></span><span class="m">' + escH(x.m) + '</span></' + tag + '>' }
     h += '<div class="pinfo">' + (cur ? crow(cur, true, "div") : "") + '</div>'
@@ -598,9 +604,10 @@ function matchH(sum){
     var by = {}
     sh.forEach(function(x){ var q = keyOf(x); var o = by[q] || (by[q] = { key: q, who: x.who, team: x.team, xg: 0, n: 0, on: 0, g: 0 }); o.xg += x.xg; o.n++; if (x.k === "on" || x.k === "goal") o.on++; if (x.k === "goal") o.g++ })
     var pl = Object.keys(by).map(function(q){ return by[q] }).sort(function(a, b){ return b.xg - a.xg })
+    MPORDER = pl.map(function(o){ return o.key })
     h += '<div class="pgap"></div>' + pl.map(function(o){
       var on = !MPL || MPL === o.key, c = on ? col[o.team] : "var(--pl)"
-      return '<button class="chr' + (on ? "" : " dim") + '" data-pl="' + escH(o.key) + '">' + sym(o.g ? "goal" : "", o.xg, c) + '<span class="x">' + est + nf(o.xg, 2) + '</span><span class="w"><span class="n">' + escH(o.who) + '</span>' + (o.g ? '<s>' + o.g + ' mål</s>' : "") + '</span><span class="m">' + o.n + ' skott</span></button>'
+      return '<button class="chr' + (on ? "" : " dim") + '" data-pl="' + escH(o.key) + '">' + sym(o.g ? "goal" : "", o.xg, c) + '<span class="x">' + est + nf(o.xg, 2) + '</span><span class="w"><span class="n">' + escH(o.who) + '</span>' + (o.g > 1 ? '<s>' + o.g + '</s>' : "") + '</span><span class="m">' + o.n + ' skott</span></button>'
     }).join("")
   }
   return h
@@ -608,7 +615,7 @@ function matchH(sum){
 function openMatch(m){
   if (!m) return
   MSEL = -1; MPL = ""
-  var v = pushView("Match", '<div class="empty">…</div>'); v.classList.add("mv")
+  var v = pushView("Match", '<div class="empty">…</div>'); v.classList.add("mv", "wh")
   function load(){
     loadSummary(m).then(function(sum){
       if (!v.isConnected) return
@@ -631,7 +638,33 @@ function openMatch(m){
   v.__refresh = function(){ m.__coreT = 0; load() }
   clearInterval(MPOLL)
   MPOLL = setInterval(function(){ if (!v.isConnected){ clearInterval(MPOLL); return } if (!document.hidden && m.state !== "post") load() }, 20000)
-  function re(){ var y = v.scrollTop; v.innerHTML = matchH(v.__sum); v.scrollTop = y }
+  function re(){ var y = v.scrollTop; v.innerHTML = matchH(v.__sum); v.scrollTop = y; wheelDots() }
+  // Hjulet: medurs framåt i tiden, ett hack per chans. Under Spelare: en spelare per hack.
+  v.__wheel = function(dir){
+    if (!v.__sum) return
+    if (MSEG === 2){
+      var o = MPORDER, k = o.indexOf(MPL) + dir
+      if (MPL === "") k = dir > 0 ? 0 : o.length - 1
+      if (k < 0 || k >= o.length) return
+      MPL = o[k]
+    } else {
+      var c = MORDER.slice().reverse(), j = c.indexOf(MSEL) + dir
+      if (MSEL < 0) j = dir > 0 ? 0 : c.length - 1
+      if (j < 0 || j >= c.length) return
+      MSEL = c[j]
+    }
+    re(); tick(.35)
+    var pt = v.querySelector(".pitch"); if (pt && pt.getBoundingClientRect().top < 60) pt.scrollIntoView({ block: "start", behavior: "smooth" })
+  }
+  function wheelDots(){
+    var c = MSEG === 2 ? MPORDER : MORDER.slice().reverse(), k = MSEG === 2 ? c.indexOf(MPL) : c.indexOf(MSEL)
+    var w = $("wheel"), dots = w.querySelectorAll(".rd")
+    if (dots.length !== 12){ dots.forEach(function(d){ d.remove() }); for (var i = 0; i < 12; i++){ var a = -Math.PI / 2 + 2 * Math.PI * i / 12, d = document.createElement("span"); d.className = "rd"; d.style.left = (120 + 110 * Math.cos(a) - 2.5) + "px"; d.style.top = (120 + 110 * Math.sin(a) - 2.5) + "px"; w.appendChild(d) } dots = w.querySelectorAll(".rd") }
+    var at = k < 0 || !c.length ? -1 : Math.floor(k * 12 / c.length)
+    dots.forEach(function(d, n){ d.classList.toggle("c", n === at); d.classList.toggle("r", n < at) })
+  }
+  v.__wheelDots = wheelDots
+  setTop()
   v.addEventListener("click", function(e){
     if (!v.__sum) return
     var b = e.target.closest("[data-mseg]"); if (b){ MSEG = parseInt(b.dataset.mseg); MPL = ""; MSEL = -1; re(); return }
@@ -891,6 +924,7 @@ function toTop(){
   w.addEventListener("touchstart", function(e){
     e.preventDefault(); audioOn()
     onKnob = !!e.target.closest("#knob"); a0 = ang(e.touches[0]); acc = 0; moved = 0; held = false
+    if (STACK.length > 1){ clearTimeout(ht2); w.classList.add("touch"); return }
     w.classList.add("touch"); if (WB && onKnob) $("knob").classList.add("down")
     // Håll in den lilla cirkeln: till början.
     // Håll in mitten på det stora hjulet: till första inlägget.
@@ -905,19 +939,21 @@ function toTop(){
   }, {passive:false})
   w.addEventListener("touchmove", function(e){
     e.preventDefault()
-    if (!WB || a0 === null) return
+    var mw = STACK.length > 1 && current().el.__wheel
+    if ((!WB && !mw) || a0 === null) return
     var a = ang(e.touches[0]), d = a - a0
     if (d > 180) d -= 360; if (d < -180) d += 360
     a0 = a; acc += d; moved += Math.abs(d)
     if (moved > 8){ clearTimeout(ht2); $("knob").classList.remove("down") }
-    while (acc >= 28){ acc -= 28; step(1) }
-    while (acc <= -28){ acc += 28; step(-1) }
+    while (acc >= 28){ acc -= 28; mw ? mw(1) : step(1) }
+    while (acc <= -28){ acc += 28; mw ? mw(-1) : step(-1) }
   }, {passive:false})
   w.addEventListener("touchcancel", function(){ clearTimeout(ht2); w.classList.remove("touch"); $("knob").classList.remove("down"); a0 = null })
   w.addEventListener("touchend", function(e){
     e.preventDefault(); clearTimeout(ht2)
     w.classList.remove("touch"); $("knob").classList.remove("down")
     if (held){ held = false; a0 = null; return }
+    if (STACK.length > 1){ a0 = null; return }
     if (!WB){ wheelOpen(); tick(.3); return }
     if (PULLD) pullRelease()
     else if (onKnob && moved < 8) wheelClose()
