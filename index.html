@@ -4,6 +4,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bluesky">
+<meta name="theme-color" content="#080808" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
 <link rel="apple-touch-icon" href="icon.png">
 <title>Bluesky</title>
 <meta charset="utf-8">
@@ -69,37 +71,39 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;text
 .p.hold{opacity:.6;transition:opacity .45s}
 .sheet{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s}
 .sheet.open{opacity:1;pointer-events:auto}
-.panel{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:14px 14px 0 0;box-shadow:inset 0 1px 0 var(--edge);padding:8px 20px calc(env(safe-area-inset-bottom) + 24px);transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-.sheet.open .panel{transform:none}
+.panel{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:14px 14px 0 0;box-shadow:inset 0 1px 0 var(--edge);padding:8px 20px calc(env(safe-area-inset-bottom) + 24px);transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
+.sheet.open .panel{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s}
 .grab{width:36px;height:4px;border-radius:2px;background:var(--grab);margin:4px auto 12px}
 .opt{display:block;width:100%;height:56px;font-size:17px;box-shadow:inset 0 -1px 0 var(--line)}
 .opt:last-child{box-shadow:none}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);z-index:6;transform:translate(-50%,-8px);background:var(--toast);padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 /* Hjulet */
-#wheel{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);z-index:4;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:var(--glass);
-  transform:scale(.1867);transform-origin:50% 100%;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .25s;touch-action:none}
+#wheel{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:4;width:240px;height:240px;margin-left:-120px;border-radius:50%;background:var(--glass);
+  transform:scale(.2333);transform-origin:50% 100%;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .25s;touch-action:none}
 #wheel.big{transform:none}
 #wheel.gone{opacity:0;pointer-events:none}
 #wheel .rd{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--dim);opacity:0;transition:opacity .25s,background .15s}
 #wheel.big .rd{opacity:1}
 #wheel .rd.r{background:var(--read)}
 #wheel .rd.c{background:var(--fg)}
-#knob{position:absolute;left:90px;top:90px;width:120px;height:120px;border-radius:50%;background:var(--knob);display:grid;place-items:center;transition:opacity .25s}
+#knob{position:absolute;left:72px;top:72px;width:96px;height:96px;border-radius:50%;background:var(--knob);display:grid;place-items:center;transition:opacity .25s}
 #wheel:not(.big) #knob{opacity:0}
 #hap{position:fixed;left:-100px;top:-100px;width:1px;height:1px;opacity:0;pointer-events:none}
 #knob{transition:transform .12s ease-out,opacity .25s}
 #knob.down{transform:scale(.94)}
 #knob.fire{animation:pop .28s cubic-bezier(.34,1.6,.64,1)}
 @keyframes pop{0%{transform:scale(.9)}100%{transform:scale(1)}}
-#wheel:not(.big).touch{transform:scale(.172)}
+#wheel:not(.big).touch{transform:scale(.215)}
+#wheel::before{content:"";position:absolute;inset:-28px;border-radius:50%}
+#wheel:not(.big)::before{inset:-40px}
 #wheel .rd.c{transition:none;animation:dot .22s ease-out}
 #wheel .rd.c.again{animation:dot2 .22s ease-out}
 @keyframes dot{0%{transform:scale(1.9)}100%{transform:scale(1)}}
 @keyframes dot2{0%{transform:scale(1.9)}100%{transform:scale(1)}}
 #knob i,#one{width:5px;height:5px;border-radius:50%;background:rgba(0,0,0,.25);transition:background .2s,box-shadow .2s}
 #knob i.on{background:#3cb55e;box-shadow:0 0 6px rgba(60,181,94,.7)}
-#one{position:absolute;left:50%;top:50%;width:26.8px;height:26.8px;margin:-13.4px;background:var(--fg);opacity:.85;transition:opacity .2s}
+#one{position:absolute;left:50%;top:50%;width:21.4px;height:21.4px;margin:-10.7px;background:var(--fg);opacity:.85;transition:opacity .2s}
 #wheel.big #one{opacity:0}
 .view.root{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 #pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 18px);z-index:2;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--fg);opacity:0;transform:scale(1)}
@@ -428,7 +432,7 @@ function ring(){
     dots.forEach(function(d){ d.remove() })
     for (var i = 0; i < nd; i++){
       var a = -Math.PI / 2 + 2 * Math.PI * i / nd, d = document.createElement("span")
-      d.className = "rd"; d.style.left = (150 + 141 * Math.cos(a) - 2.5) + "px"; d.style.top = (150 + 141 * Math.sin(a) - 2.5) + "px"
+      d.className = "rd"; d.style.left = (120 + 110 * Math.cos(a) - 2.5) + "px"; d.style.top = (120 + 110 * Math.sin(a) - 2.5) + "px"
       w.appendChild(d)
     }
     dots = w.querySelectorAll(".rd")
