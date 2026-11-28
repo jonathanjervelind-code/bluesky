@@ -1,0 +1,926 @@
+<!doctype html>
+<html><head>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bluesky">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Bluesky</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+:root{color-scheme:light dark;--bg:#080808;--fg:#f5f5f3;--sub:rgba(255,255,255,.55);--line:#161616;--surf:#161616;--glass:rgba(60,60,60,.22);--glass2:rgba(80,80,80,.32);--av:#1c1c1c;--img:#111;--edge:#222;--panel:#0d0d0d;--grab:#333;--toast:rgba(44,44,46,.95);--knob:#f2f2f0;--dim:rgba(255,255,255,.14);--read:rgba(255,255,255,.45)}
+@media (prefers-color-scheme: light){:root{--bg:#fafaf8;--fg:#0c0c0c;--sub:rgba(0,0,0,.5);--line:#e8e8e6;--surf:#ececea;--glass:rgba(200,200,196,.28);--glass2:rgba(185,185,180,.38);--av:#e0e0de;--img:#ececea;--edge:#dadad8;--panel:#fff;--grab:#ccc;--toast:rgba(255,255,255,.96);--knob:#fff;--dim:rgba(0,0,0,.12);--read:rgba(0,0,0,.4)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,system-ui,sans-serif;overflow:hidden}
+button{font-family:inherit;color:inherit;border:0;background:none;padding:0;text-align:left}
+.top{position:fixed;left:0;right:0;top:0;z-index:3;background:var(--bg);padding-top:env(safe-area-inset-top);transform:translateY(-100%);transition:transform .25s}
+.top.on{transform:none}
+.view.root{padding-top:env(safe-area-inset-top)}
+.bar{position:relative;height:44px;display:flex;align-items:center;justify-content:center}
+.bar .l{font-size:15px;color:var(--sub)}
+.back{position:absolute;left:12px;top:0;width:44px;height:44px;opacity:0;pointer-events:none;transition:opacity .2s}
+.back.on{opacity:1;pointer-events:auto}
+.back::before{content:"";position:absolute;left:10px;top:16px;width:11px;height:11px;border-left:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);transform:rotate(45deg)}
+.view{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 44px) 20px calc(env(safe-area-inset-bottom) + 40px);background:var(--bg);transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .38s cubic-bezier(.2,.8,.2,1);will-change:transform;touch-action:pan-y}
+.view.off{transform:translateX(100%)}
+.view.under{transform:translateX(-28%);opacity:.35}
+.view.drag{transition:none}
+.p{padding:20px 0;box-shadow:inset 0 -1px 0 var(--line);-webkit-user-select:none;user-select:none}
+.p.big{padding:12px 0 24px}
+.row{display:flex;align-items:flex-start;gap:12px}
+.who{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.tag{font-size:15px;line-height:22px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;flex:none}
+.av{width:32px;height:32px;border-radius:50%;background:var(--av) center/cover no-repeat;flex:none}
+.big .av{width:44px;height:44px}
+.who .n{font-size:17px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .h{font-size:15px;line-height:1.3;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln{color:var(--fg);text-decoration:underline;text-decoration-color:var(--sub);text-underline-offset:3px;text-decoration-thickness:1px}
+.txt{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:17px;line-height:1.45;margin-top:12px;white-space:pre-wrap;word-wrap:break-word}
+.imgs{display:grid;gap:4px;margin-top:12px;border-radius:4px;overflow:hidden}
+.imgs.n2,.imgs.n4{grid-template-columns:1fr 1fr}
+.imgs.n3{grid-template-columns:2fr 1fr}
+.imgs.n3 .im:first-child{grid-row:span 2}
+.im{width:100%;background:var(--img) center/cover no-repeat;position:relative}
+.n1 .im{aspect-ratio:var(--ar,4/3);max-height:520px}
+.n2 .im,.n4 .im{aspect-ratio:1/1}
+.n3 .im{height:100%;min-height:110px}
+.im.v::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(0,0,0,.5)}
+.im.v::before{content:"";position:absolute;left:50%;top:50%;z-index:1;margin:-8px 0 0 -5px;border-left:14px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.card{display:block;width:100%;margin-top:12px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--edge);overflow:hidden}
+.card .ct{aspect-ratio:1.91/1;background:var(--img) center/cover no-repeat}
+.card .cx{padding:12px}
+.card .t1{font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .t2{font-size:15px;color:var(--sub)}
+.q{display:block;width:100%;margin-top:12px;padding:12px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--edge)}
+.q .t2{font-size:15px;color:var(--sub)}
+.q .t1{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:15px;line-height:1.45;margin-top:4px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.rc{font-size:15px;color:var(--sub);margin-top:12px}
+.sec{font-size:15px;color:var(--sub);margin:28px 0 0}
+.caught{display:flex;align-items:center;gap:12px;padding:20px 0;font-size:15px;color:var(--sub)}
+.caught::before,.caught::after{content:"";flex:1;height:1px;background:var(--line)}
+.prof{display:flex;flex-direction:column;align-items:center;text-align:center;padding:16px 0 24px;box-shadow:inset 0 -1px 0 var(--line)}
+.prof .av{width:72px;height:72px}
+.prof .n{font-size:17px;margin-top:16px}
+.prof .h{font-size:15px;color:var(--sub)}
+.prof .b{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:17px;line-height:1.45;margin-top:12px;max-width:320px;white-space:pre-wrap}
+.prof .s{font-size:15px;color:var(--sub);margin-top:12px}
+.empty{font-size:15px;color:var(--sub);text-align:center;padding:40px 0}
+.p.hold{opacity:.6;transition:opacity .45s}
+.sheet{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s}
+.sheet.open{opacity:1;pointer-events:auto}
+.panel{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:14px 14px 0 0;box-shadow:inset 0 1px 0 var(--edge);padding:8px 20px calc(env(safe-area-inset-bottom) + 24px);transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.sheet.open .panel{transform:none}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--grab);margin:4px auto 12px}
+.opt{display:block;width:100%;height:56px;font-size:17px;box-shadow:inset 0 -1px 0 var(--line)}
+.opt:last-child{box-shadow:none}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);z-index:6;transform:translate(-50%,-8px);background:var(--toast);padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+/* Hjulet */
+#wheel{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);z-index:4;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:var(--glass);
+  transform:scale(.1867);transform-origin:50% 100%;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .25s;touch-action:none}
+#wheel.big{transform:none}
+#wheel.gone{opacity:0;pointer-events:none}
+#wheel .rd{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--dim);opacity:0;transition:opacity .25s,background .15s}
+#wheel.big .rd{opacity:1}
+#wheel .rd.r{background:var(--read)}
+#wheel .rd.c{background:var(--fg)}
+#knob{position:absolute;left:90px;top:90px;width:120px;height:120px;border-radius:50%;background:var(--knob);display:grid;place-items:center;transition:opacity .25s}
+#wheel:not(.big) #knob{opacity:0}
+#hap{position:fixed;left:-100px;top:-100px;width:1px;height:1px;opacity:0;pointer-events:none}
+#knob{transition:transform .12s ease-out,opacity .25s}
+#knob.down{transform:scale(.94)}
+#knob.fire{animation:pop .28s cubic-bezier(.34,1.6,.64,1)}
+@keyframes pop{0%{transform:scale(.9)}100%{transform:scale(1)}}
+#wheel:not(.big).touch{transform:scale(.172)}
+#wheel .rd.c{transition:none;animation:dot .22s ease-out}
+#wheel .rd.c.again{animation:dot2 .22s ease-out}
+@keyframes dot{0%{transform:scale(1.9)}100%{transform:scale(1)}}
+@keyframes dot2{0%{transform:scale(1.9)}100%{transform:scale(1)}}
+#knob i,#one{width:5px;height:5px;border-radius:50%;background:rgba(0,0,0,.25);transition:background .2s,box-shadow .2s}
+#knob i.on{background:#3cb55e;box-shadow:0 0 6px rgba(60,181,94,.7)}
+#one{position:absolute;left:50%;top:50%;width:26.8px;height:26.8px;margin:-13.4px;background:var(--fg);opacity:.85;transition:opacity .2s}
+#wheel.big #one{opacity:0}
+.view.root{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
+#pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 18px);z-index:2;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--fg);opacity:0;transform:scale(1)}
+#pull.armed{transform:scale(1.8);transition:transform .18s cubic-bezier(.34,1.8,.64,1)}
+#pull.pop{opacity:0 !important;transform:scale(3.2);transition:transform .3s ease-out,opacity .3s ease-out}
+.view.spring{transition:transform .55s cubic-bezier(.34,1.45,.64,1) !important}
+#reader{position:fixed;left:20px;right:20px;top:env(safe-area-inset-top);bottom:0;overflow:hidden;z-index:1;display:none}
+body.reading #reader{display:block}
+#reader{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .38s cubic-bezier(.2,.8,.2,1)}
+#reader.drag{transition:none}
+#reader .n1 .im{max-height:38vh}
+#reader .imgs.n2 .im,#reader .imgs.n4 .im{aspect-ratio:auto;height:19vh}
+body.reading .view.root{visibility:hidden}
+.vid{display:block;width:100%;max-height:70vh;border-radius:4px;background:#000;margin-top:0}
+.imgs .vid{grid-column:1/-1}
+#lb{position:fixed;inset:0;z-index:8;background:#000;opacity:0;pointer-events:none;transition:opacity .2s}
+#lb.open{opacity:1;pointer-events:auto}
+#lbi{position:absolute;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:center/contain no-repeat}
+#topbtn{position:fixed;left:0;right:0;top:0;height:max(20px,env(safe-area-inset-top));z-index:7}
+</style></head>
+<body>
+<div class="top"><div class="bar"><button class="back" id="back" aria-label="Tillbaka"></button></div></div>
+<label id="hap" aria-hidden="true"><input type="checkbox" switch></label>
+<div id="pull"></div>
+<div id="lb"><div id="lbi"></div></div>
+<div id="reader"><div id="rin"></div></div>
+<div id="topbtn"></div>
+<div id="views"></div>
+<div id="wheel"><span id="one"></span><div id="knob"><i id="led"></i></div></div>
+<div class="sheet" id="sheet"><div class="panel"><div class="grab"></div>
+  <button class="opt" data-o="save">Spara</button><button class="opt" data-o="share">Dela</button>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+var pend = null, q = [], STACK = [], HELD = null, LOADING = false, tt = null, PD = {}, AU = {}, SKIP = 0, DRAGGED = false
+function $(id){ return document.getElementById(id) }
+function escH(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c] }) }
+function bg(u){ return u ? ' style="background-image:url(&quot;' + escH(u) + '&quot;)"' : "" }
+function send(a){ if (pend){ var p = pend; pend = null; p(a) } else q.push(a) }
+function waitTap(cb){ if (q.length){ cb(q.shift()); return } pend = cb }
+function toast(t){ var el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(function(){ el.classList.remove("show") }, 1800) }
+
+function embedH(e){
+  if (!e) return ""
+  var h = ""
+  if (e.images && e.images.length){
+    var n = Math.min(e.images.length, 4)
+    h += '<div class="imgs n' + n + '">' + e.images.slice(0, 4).map(function(i){
+      var ar = i.w && i.h ? ' style="--ar:' + i.w + '/' + i.h + ';background-image:url(&quot;' + escH(i.src) + '&quot;)"' : bg(i.src)
+      return '<div class="im' + (i.video ? ' v' : '') + '"' + ar + (i.video ? ' data-play="' + escH(i.play || "") + '"' : ' data-full="' + escH(i.full || i.src) + '"') + '></div>'
+    }).join("") + '</div>'
+  }
+  if (e.link) h += '<button class="card" data-open="' + escH(e.link.url) + '">' + (e.link.thumb ? '<div class="ct"' + bg(e.link.thumb) + '></div>' : '') +
+    '<div class="cx"><div class="t1">' + escH(e.link.title) + '</div><div class="t2">' + escH(e.link.host) + '</div></div></button>'
+  if (e.quote) h += '<button class="q" data-post="' + escH(e.quote.uri) + '"><div class="t2">' + escH(e.quote.name) + '</div><div class="t1">' + escH(e.quote.text) + '</div></button>'
+  return h
+}
+function postH(p, big){
+  if (!p) return ""
+  PD[p.uri] = p; AU[p.did] = { name: p.name, handle: p.handle, avatar: p.avatar }
+  var tag = p.repost ? (p.repost === p.name ? 'Delad' : 'Delad av ' + escH(p.repost)) : p.replyTo ? 'Svar till ' + escH(p.replyTo.replace(/.bsky.social$/, "")) : ""
+  return '<div class="p' + (big ? ' big' : '') + '" data-uri="' + escH(p.uri) + '"><div class="row">' +
+    '<button class="who" data-profile="' + escH(p.did) + '"><span class="av"' + bg(p.avatar) + '></span><span style="min-width:0">' +
+    '<div class="n">' + escH(p.name) + '</div><div class="h">' + (big ? '@' + escH(p.handle) : escH(p.time)) + '</div></span></button>' +
+    (tag ? '<span class="tag">' + tag + '</span>' : '') + '</div>' +
+    '<div class="txt">' + txtH(p) + '</div>' + embedH(p.embed) +
+    (big ? '<div class="rc">' + escH(p.full) + '</div>' : p.replies ? '<div class="rc">' + p.replies + (p.replies === 1 ? ' svar' : ' svar') + '</div>' : '') + '</div>'
+}
+
+function current(){ return STACK[STACK.length - 1] }
+function txtH(p){
+  if (!p.segs) return escH(p.text)
+  return p.segs.map(function(g){
+    if (g.url) return '<span class="ln" data-open="' + escH(g.url) + '">' + escH(g.t) + '</span>'
+    if (g.did) return '<span class="ln" data-profile="' + escH(g.did) + '">' + escH(g.t) + '</span>'
+    return escH(g.t)
+  }).join("")
+}
+// Film spelas där den är. Tryck spelar, iOS egna reglage för resten.
+function playVideo(box){
+  var u = box.dataset.play
+  if (!u) return
+  document.querySelectorAll("video").forEach(function(v){ v.pause() })
+  var v = document.createElement("video")
+  v.src = u; v.controls = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "")
+  v.poster = (box.style.backgroundImage.match(/url\("?([^")]+)/) || [])[1] || ""
+  v.className = "vid"
+  box.replaceWith(v)
+  var pr = v.play(); if (pr && pr.catch) pr.catch(function(){})
+}
+// Ny sida glider in direkt, med det vi redan vet. Resten fylls på när svaret kommer.
+function pushView(label, pre){
+  var v = document.createElement("div"); v.className = "view off"
+  v.innerHTML = pre || '<div class="empty">…</div>'
+  v.dataset.wait = "1"
+  $("views").appendChild(v)
+  var under = current().el
+  STACK.push({ el: v, label: label })
+  v.offsetWidth
+  v.classList.remove("off"); under.classList.add("under")
+  setTop()
+  return v
+}
+function popView(){
+  if (STACK.length < 2) return
+  var s = STACK.pop(), under = current().el
+  if (s.el.dataset.wait) SKIP++   // svaret till den här sidan ska inte hamna på sidan under
+  s.el.classList.remove("drag"); under.classList.remove("drag")
+  s.el.style.transform = ""; under.style.transform = ""; under.style.opacity = ""
+  s.el.classList.add("off"); under.classList.remove("under")
+  setTimeout(function(){ s.el.remove() }, 400)
+  setTop()
+}
+function openPost(uri){
+  var p = PD[uri]
+  pushView("Inlägg", p ? postH(p, true) + '<div class="empty">…</div>' : null)
+  send("post:" + uri)
+}
+function openProfile(did){
+  var a = AU[did]
+  pushView("Profil", a ? '<div class="prof"><span class="av"' + bg(a.avatar) + '></span><div class="n">' + escH(a.name) + '</div><div class="h">@' + escH(a.handle) + '</div></div><div class="empty">…</div>' : null)
+  send("profile:" + did)
+}
+function setTop(){ var on = STACK.length > 1; $("wheel").classList.toggle("gone", on); $("reader").style.visibility = on ? "hidden" : ""; $("back").classList.toggle("on", on); document.querySelector(".top").classList.toggle("on", on) }
+
+function show(d){
+  if (d.toast) toast(d.toast)
+  if (!d.view){ LOADING = false; return }
+  if ((d.view === "post" || d.view === "profile") && !d.more && SKIP > 0){ SKIP--; LOADING = false; return }
+  var v = current().el
+  delete v.dataset.wait
+  $("knob").style.opacity = ""
+  var sw = $("reader").dataset.swap ? $("reader") : v
+  if (d.view === "feed" && sw.dataset.swap && !d.more){
+    var from = sw.dataset.swap; delete sw.dataset.swap
+    sw.classList.add("drag"); sw.style.transform = "translateX(" + (from * 40) + "%)"; sw.style.opacity = "0"
+    sw.offsetWidth
+    sw.classList.remove("drag"); sw.style.transform = ""; sw.style.opacity = ""
+  }
+  if (d.view === "feed"){
+    var h = ""
+    d.posts.forEach(function(p, i){ if (i === d.seenAt && i > 0) h += '<div class="caught">Du är ikapp</div>'; h += postH(p) })
+    if (!d.end) h += '<div class="empty" data-more="feed">…</div>'
+    if (d.more){ var m = v.querySelector("[data-more]"); if (m) m.remove(); v.insertAdjacentHTML("beforeend", h) }
+    else { v.innerHTML = h || '<div class="empty">' + (d.mode === "all" ? "Inget i flödet" : "Inget om Arsenal just nu") + '</div>'; v.scrollTop = 0; CUR = 0 }
+    if (WB && !d.more) render(); else ring()
+  } else if (d.view === "post"){
+    var h = postH(d.post, true)
+    if (d.replies.length) h += '<div class="sec">Svar</div>' + d.replies.map(function(p){ return postH(p) }).join("")
+    v.innerHTML = h
+  } else if (d.view === "profile"){
+    var h = ""
+    if (!d.more && d.profile) h += '<div class="prof"><span class="av"' + bg(d.profile.avatar) + '></span><div class="n">' + escH(d.profile.name) + '</div>' +
+      '<div class="h">@' + escH(d.profile.handle) + '</div>' + (d.profile.bio ? '<div class="b">' + escH(d.profile.bio) + '</div>' : '') +
+      '<div class="s">' + d.profile.follows + ' följer, ' + d.profile.followers + ' följare</div></div>'
+    h += d.posts.map(function(p){ return postH(p) }).join("")
+    if (!d.end) h += '<div class="empty" data-more="profile:' + escH(d.actor) + '">…</div>'
+    if (d.more){ var m = v.querySelector("[data-more]"); if (m) m.remove(); v.insertAdjacentHTML("beforeend", h) }
+    else v.innerHTML = h
+  }
+  LOADING = false
+}
+
+// Ladda mer när man närmar sig slutet
+document.addEventListener("scroll", function(e){
+  var v = e.target
+  if (!v.classList || !v.classList.contains("view") || LOADING) return
+  if (v.scrollTop + v.clientHeight > v.scrollHeight - 1200){
+    var m = v.querySelector("[data-more]")
+    if (m){ LOADING = true; var k = m.dataset.more; send(k === "feed" ? "more" : "pmore:" + k.slice(8)) }
+  }
+}, true)
+
+// Håll in ett inlägg: spara eller dela
+var ht = null, moved = false, justHeld = false
+document.addEventListener("touchstart", function(e){
+  var p = e.target.closest(".p"); moved = false
+  if (!p) return
+  p.classList.add("hold")
+  ht = setTimeout(function(){ p.classList.remove("hold"); HELD = p.dataset.uri; justHeld = true; $("sheet").classList.add("open") }, 450)
+}, {passive:true})
+document.addEventListener("touchmove", function(){ moved = true; clearTimeout(ht); document.querySelectorAll(".hold").forEach(function(x){ x.classList.remove("hold") }) }, {passive:true})
+document.addEventListener("touchend", function(){
+  clearTimeout(ht); document.querySelectorAll(".hold").forEach(function(x){ x.classList.remove("hold") })
+  if (justHeld) setTimeout(function(){ justHeld = false }, 350)   // om telefonen inte skickar något klick alls
+})
+
+document.addEventListener("click", function(e){
+  if (justHeld || DRAGGED){ justHeld = false; DRAGGED = false; e.preventDefault(); return }   // klicket som följer direkt på håll-in
+  if ($("sheet").classList.contains("open")){
+    var o = e.target.closest("[data-o]")
+    $("sheet").classList.remove("open")
+    if (o && HELD) send(o.dataset.o + ":" + HELD)
+    HELD = null
+    e.preventDefault(); return
+  }
+  if (e.target.closest("#topbtn")){ toTop(); return }
+  if (e.target.closest("#lb")){ $("lb").classList.remove("open"); setTimeout(function(){ $("lbi").style.backgroundImage = "" }, 250); return }
+  if ((b = e.target.closest("[data-play]"))){ playVideo(b); return }
+  if ((b = e.target.closest("[data-full]"))){ $("lbi").style.backgroundImage = 'url("' + b.dataset.full + '")'; $("lb").classList.add("open"); return }
+  if (e.target.closest("#back")){ popView(); return }
+  var b
+  if ((b = e.target.closest("[data-open]"))){ send("open:" + b.dataset.open); return }
+  if ((b = e.target.closest("[data-profile]"))){ openProfile(b.dataset.profile); return }
+  if ((b = e.target.closest("[data-post]"))){ openPost(b.dataset.post); return }
+  if ((b = e.target.closest(".p")) && !b.classList.contains("big")){ openPost(b.dataset.uri); return }
+})
+
+// ----- Klick som på en gammal iPod -----
+var AC = null, CLICK = null
+function audioOn(){
+  try {
+    if (!AC){
+      AC = new (window.AudioContext || window.webkitAudioContext)()
+      var n = Math.floor(AC.sampleRate * 0.004)
+      CLICK = AC.createBuffer(1, n, AC.sampleRate)
+      var d = CLICK.getChannelData(0)
+      for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 5)
+    }
+    if (AC.state === "suspended") AC.resume()
+  } catch (e) {}
+}
+// Ett litet tryck i handen. Fungerar i nyare iOS, annars händer inget.
+function haptic(){ try { $("hap").click() } catch (e) {} }
+function tick(level){
+  haptic()
+  try {
+    if (!AC || !CLICK) return
+    var src = AC.createBufferSource(), hp = AC.createBiquadFilter(), g = AC.createGain()
+    src.buffer = CLICK; hp.type = "highpass"; hp.frequency.value = 2500; g.gain.value = level || 0.35
+    src.connect(hp); hp.connect(g); g.connect(AC.destination); src.start()
+  } catch (e) {}
+}
+
+// Ett mjukt plopp: kort ton som faller i höjd
+function plopp(){
+  try {
+    if (!AC) return
+    var o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime
+    o.type = "sine"; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(240, t + .09)
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + .14)
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .16)
+  } catch (e) {}
+}
+// Dra ner i toppen (eller snurra bakåt förbi första inlägget) för att ladda om
+var PULLD = 0, ARMED = false
+function pullDot(px){ pullTo(px, true) }
+function pullTo(px, dotOnly){
+  var v = rootV(), d = $("pull"), arm = px >= 64
+  PULLD = px
+  if (!dotOnly){ v.classList.remove("spring"); v.style.transform = px ? "translateY(" + px + "px)" : "" }
+  d.classList.remove("pop"); d.style.opacity = Math.min(1, px / 64)
+  if (arm !== ARMED){ ARMED = arm; d.classList.toggle("armed", arm); if (arm) tick(.5) }
+}
+function pullRelease(){
+  var v = rootV(), d = $("pull"), go = ARMED
+  v.classList.add("spring"); v.style.transform = ""
+  PULLD = 0; ARMED = false
+  if (go){ plopp(); d.classList.remove("armed"); d.classList.add("pop"); LOADING = true; send("feed") }
+  else { d.classList.remove("armed"); d.style.opacity = 0 }
+  setTimeout(function(){ v.classList.remove("spring") }, 600)
+  return go
+}
+;(function(){
+  var y0 = null, x0 = 0, on = false
+  document.addEventListener("touchstart", function(e){
+    y0 = null; on = false
+    if (STACK.length > 1 || WB || LOADING || e.target.closest("#wheel") || $("sheet").classList.contains("open")) return
+    if (rootV().scrollTop > 0) return
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX
+  }, {passive:true})
+  document.addEventListener("touchmove", function(e){
+    if (y0 === null) return
+    var t = e.touches[0], dy = t.clientY - y0, dx = t.clientX - x0
+    if (!on){
+      if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return
+      if (dy <= 0 || Math.abs(dx) > dy){ y0 = null; return }
+      on = true; DRAGGED = true
+      clearTimeout(ht); document.querySelectorAll(".hold").forEach(function(x){ x.classList.remove("hold") })
+    }
+    e.preventDefault()
+    pullTo(Math.max(0, 110 * (1 - Math.exp(-dy / 150))))   // drar tyngre ju längre ner
+  }, {passive:false})
+  document.addEventListener("touchend", function(){
+    if (on){ pullRelease(); setTimeout(function(){ DRAGGED = false }, 400) }
+    y0 = null; on = false
+  })
+})()
+
+// ----- Hjulet: ett hack är ett inlägg. Långa inlägg scrollas först igenom. -----
+var WB = false, CUR = 0, OFF = 0
+function rootV(){ return STACK[0].el }
+function stops(){ return Array.prototype.slice.call(rootV().querySelectorAll(".p, .caught")) }
+// I hjulläget visas ett inlägg i taget i en egen ruta. Inget glider, det byts direkt.
+function rH(){ return $("wheel").getBoundingClientRect().top - 24 - $("reader").getBoundingClientRect().top }
+function render(){
+  var all = stops(), el = all[CUR], rin = $("rin")
+  // Nästa inlägg ligger under, så det syns genom hjulet
+  rin.innerHTML = (el ? el.outerHTML : "") + (all[CUR + 1] ? all[CUR + 1].outerHTML : "") + (all[CUR + 2] ? all[CUR + 2].outerHTML : "")
+  OFF = 0; rin.style.transform = ""
+  ring()
+  if (CUR >= all.length - 4 && !LOADING){ var m = rootV().querySelector("[data-more]"); if (m){ LOADING = true; send("more") } }
+}
+function goTo(i){ CUR = Math.max(0, Math.min(stops().length - 1, i)); render() }
+function step(dir){
+  var all = stops(); if (!all[CUR]) return
+  // Ett klick är alltid ett inlägg
+  if (dir > 0){
+    if (PULLD){ pullDot(Math.max(0, PULLD - 24)); tick(.15); return }
+    if (CUR + 1 >= all.length) return
+    goTo(CUR + 1)
+  } else {
+    if (CUR === 0){ if (!LOADING){ pullDot(Math.min(96, PULLD + 24)); tick(.15) } return }
+    goTo(CUR - 1)
+  }
+  tick(all[CUR].classList.contains("caught") ? .7 : .35)
+}
+function ring(){
+  var w = $("wheel"), all = stops(), ci = -1
+  all.forEach(function(el, k){ if (ci < 0 && el.classList.contains("caught")) ci = k })
+  // Med en ikapp-gräns: en prick per nytt inlägg (högst 12), antalet ändras inte.
+  // Utan gräns: alltid 12 prickar, som en klocka, och varvet börjar om.
+  var total = ci >= 0 ? ci : 0, nd = ci > 0 ? Math.min(12, ci) : 12
+  var dots = w.querySelectorAll(".rd")
+  if (dots.length !== nd){
+    dots.forEach(function(d){ d.remove() })
+    for (var i = 0; i < nd; i++){
+      var a = -Math.PI / 2 + 2 * Math.PI * i / nd, d = document.createElement("span")
+      d.className = "rd"; d.style.left = (150 + 141 * Math.cos(a) - 2.5) + "px"; d.style.top = (150 + 141 * Math.sin(a) - 2.5) + "px"
+      w.appendChild(d)
+    }
+    dots = w.querySelectorAll(".rd")
+  }
+  var done = ci >= 0 && CUR >= ci
+  var at = done ? nd : ci > 0 ? Math.floor(CUR * nd / ci) : CUR % 12
+  dots.forEach(function(d, k){
+    var was = d.classList.contains("c")
+    d.classList.toggle("c", k === at); d.classList.toggle("r", k < at)
+    if (k === at && was) d.classList.toggle("again")   // samma prick igen: puls ändå
+  })
+  $("led").classList.toggle("on", done)
+}
+function wheelOpen(){
+  if (STACK.length > 1) return
+  var v = rootV(), all = stops(), st = v.scrollTop + (parseFloat(getComputedStyle(v).paddingTop) || 0), i = 0
+  while (i < all.length - 1 && all[i].offsetTop + all[i].offsetHeight <= st + 8) i++
+  WB = true; CUR = i
+  $("wheel").classList.add("big"); document.body.classList.add("reading")
+  render()
+}
+function wheelClose(){
+  var el = stops()[CUR], v = rootV()
+  WB = false; $("wheel").classList.remove("big"); document.body.classList.remove("reading")
+  if (el) v.scrollTop = el.offsetTop - (parseFloat(getComputedStyle(v).paddingTop) || 0)
+}
+// Till toppen: tryck högst upp vid klockan, som i andra iPhone-appar
+function toTop(){
+  if (STACK.length > 1) { var v = current().el; v.scrollTo({ top: 0, behavior: "smooth" }); return }
+  if (WB) { if (CUR) { goTo(0); tick(.35) } return }
+  rootV().scrollTo({ top: 0, behavior: "smooth" })
+}
+
+;(function(){
+  var w = $("wheel"), a0 = null, acc = 0, moved = 0, onKnob = false, ht2 = null, held = false
+  function ang(t){ var r = w.getBoundingClientRect(); return Math.atan2(t.clientY - (r.top + r.height / 2), t.clientX - (r.left + r.width / 2)) * 180 / Math.PI }
+  w.addEventListener("touchstart", function(e){
+    e.preventDefault(); audioOn()
+    onKnob = !!e.target.closest("#knob"); a0 = ang(e.touches[0]); acc = 0; moved = 0; held = false
+    w.classList.add("touch"); if (WB && onKnob) $("knob").classList.add("down")
+    // Håll in den lilla cirkeln: till början.
+    // Håll in mitten på det stora hjulet: till första inlägget.
+    clearTimeout(ht2)
+    if (!WB) ht2 = setTimeout(function(){ held = true; toTop(); tick(.5) }, 450)
+    else if (onKnob) ht2 = setTimeout(function(){
+      held = true
+      var k = $("knob"); k.classList.remove("down"); k.classList.remove("fire"); k.offsetWidth; k.classList.add("fire")
+      if (CUR) { CUR = 0; render() }
+      tick(.6)
+    }, 450)
+  }, {passive:false})
+  w.addEventListener("touchmove", function(e){
+    e.preventDefault()
+    if (!WB || a0 === null) return
+    var a = ang(e.touches[0]), d = a - a0
+    if (d > 180) d -= 360; if (d < -180) d += 360
+    a0 = a; acc += d; moved += Math.abs(d)
+    if (moved > 8){ clearTimeout(ht2); $("knob").classList.remove("down") }
+    while (acc >= 28){ acc -= 28; step(1) }
+    while (acc <= -28){ acc += 28; step(-1) }
+  }, {passive:false})
+  w.addEventListener("touchcancel", function(){ clearTimeout(ht2); w.classList.remove("touch"); $("knob").classList.remove("down"); a0 = null })
+  w.addEventListener("touchend", function(e){
+    e.preventDefault(); clearTimeout(ht2)
+    w.classList.remove("touch"); $("knob").classList.remove("down")
+    if (held){ held = false; a0 = null; return }
+    if (!WB){ wheelOpen(); tick(.3); return }
+    if (PULLD) pullRelease()
+    else if (onKnob && moved < 8) wheelClose()
+    a0 = null
+  }, {passive:false})
+})()
+
+// Svep. Sidan följer fingret från första millimetern.
+// Inne i ett inlägg eller en profil: dra åt höger för att gå tillbaka.
+// I flödet: dra åt sidan för att växla mellan alla och Arsenal.
+;(function(){
+  var x0, y0, lx, lock = null, top, under, W, hist = []
+  function ease(el, on){ el.classList.toggle("drag", !on) }
+  document.addEventListener("touchstart", function(e){
+    if ($("sheet").classList.contains("open") || e.target.closest("#wheel")) { lock = "no"; return }
+    var t = e.touches[0]; x0 = lx = t.clientX; y0 = t.clientY; lock = null; hist = [[x0, Date.now()]]
+    W = window.innerWidth; top = (WB && STACK.length === 1) ? $("reader") : current().el; under = STACK.length > 1 ? STACK[STACK.length - 2].el : null
+  }, {passive:true})
+  document.addEventListener("touchmove", function(e){
+    if (lock === "no") return
+    var t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0
+    if (lock === null){
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+      if (Math.abs(dx) > Math.abs(dy) && (under ? dx > 0 : !LOADING)){
+        lock = under ? "back" : "mode"; ease(top, false); if (under) ease(under, false)
+        clearTimeout(ht); document.querySelectorAll(".hold").forEach(function(x){ x.classList.remove("hold") })
+      } else { lock = "no"; return }
+    }
+    e.preventDefault()
+    lx = t.clientX; hist.push([lx, Date.now()]); if (hist.length > 5) hist.shift()
+    if (lock === "back"){
+      var x = Math.max(0, dx)
+      top.style.transform = "translateX(" + x + "px)"
+      under.style.transform = "translateX(" + (-28 + 28 * x / W) + "%)"
+      under.style.opacity = .35 + .65 * x / W
+    } else {
+      var r = dx / 2.5   // lite motstånd
+      top.style.transform = "translateX(" + r + "px)"
+      top.style.opacity = 1 - Math.min(.7, Math.abs(r) / 160)
+    }
+  }, {passive:false})
+  document.addEventListener("touchend", function(e){
+    if (lock !== "back" && lock !== "mode"){ lock = null; return }
+    DRAGGED = true; setTimeout(function(){ DRAGGED = false }, 400)
+    var dx = lx - x0, h0 = hist[0], hl = hist[hist.length - 1]
+    var v = Date.now() - hl[1] > 100 ? 0 : (hl[0] - h0[0]) / Math.max(1, hl[1] - h0[1])   // px per ms, noll om fingret stått still
+    ease(top, true); if (under) ease(under, true)
+    if (lock === "back"){
+      if (dx > W * .35 || v > .45) popView()
+      else { top.style.transform = ""; under.style.transform = ""; under.style.opacity = "" }
+    } else {
+      if (Math.abs(dx) > 70 || Math.abs(v) > .45){
+        var dir = dx > 0 ? 1 : -1
+        top.style.transform = "translateX(" + (dir * 40) + "%)"; top.style.opacity = "0"
+        top.dataset.swap = String(-dir); LOADING = true
+        send("mode")
+      } else { top.style.transform = ""; top.style.opacity = "" }
+    }
+    lock = null
+  })
+})()
+
+STACK.push({ el: (function(){ var v = document.createElement("div"); v.className = "view root"; v.innerHTML = '<div class="empty">…</div>'; $("views").appendChild(v); return v })(), label: "Flöde" })
+</script>
+
+<div id="login"><form id="lform" autocomplete="on">
+  <div class="lt">Bluesky</div>
+  <div id="lmsg" class="lm"></div>
+  <input id="lid" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="namn.bsky.social">
+  <input id="lpw" name="password" type="password" autocomplete="current-password" placeholder="App-lösenord">
+  <button type="submit">Logga in</button>
+</form></div>
+<style>
+#login{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
+#login.on{display:flex}
+#lform{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px}
+#login .lt{font-size:17px}
+#login .lm{font-size:15px;color:var(--sub);line-height:1.4}
+#login input{font:17px -apple-system,system-ui;padding:12px 14px;border-radius:8px;border:0;background:var(--surf);color:var(--fg);outline:none}
+#login button{font:17px -apple-system,system-ui;padding:12px;border-radius:22px;border:0;background:var(--knob);color:#000;margin-top:8px}
+</style>
+<script>
+(function(){
+
+const Keychain = {
+  contains: (k) => localStorage.getItem("bsky:" + k) !== null,
+  get: (k) => localStorage.getItem("bsky:" + k),
+  set: (k, v) => localStorage.setItem("bsky:" + k, String(v)),
+  remove: (k) => localStorage.removeItem("bsky:" + k),
+}
+class Request {
+  constructor(url) { this.url = url; this.method = "GET"; this.headers = {}; this.body = undefined; this.response = null }
+  async loadString() {
+    const r = await fetch(this.url, { method: this.method, headers: this.headers, body: this.body })
+    this.response = { statusCode: r.status }
+    return await r.text()
+  }
+  async loadJSON() { const t = await this.loadString(); try { return JSON.parse(t) } catch (e) { return {} } }
+}
+const Safari = {
+  openInApp: async (u) => { window.open(u, "_blank") },
+  open: (u) => { window.open(u, "_blank") },
+}
+
+// Bluesky, bara flödet. Scriptable (iOS)
+// Läser ditt flöde, inlägg med svar och profiler. Håll in ett inlägg för att spara eller dela.
+
+const HOST = "https://bsky.social/xrpc"
+const K_ID = "bsky_identifier", K_PW = "bsky_app_password", K_SEEN = "bsky_seen", K_MODE = "bsky_mode"
+
+// Filtret. Svep åt sidan i flödet för att växla mellan alla och bara de här orden.
+const FILTER = ["arsenal", "gunners", "coyg", "arteta"]
+
+// ---------- Inloggning ----------
+
+let SESSION = null
+
+async function xrpc(method, params = {}, body = null, token = null) {
+  const qs = Object.entries(params).filter(([, v]) => v != null && v !== "").map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")
+  const r = new Request(`${HOST}/${method}${qs ? "?" + qs : ""}`)
+  // Scriptable kopierar headers vid tilldelning, så hela objektet byggs först
+  const h = { "Content-Type": "application/json" }
+  const t = token || (SESSION && SESSION.accessJwt)
+  if (t) h.Authorization = "Bearer " + t
+  r.headers = h
+  if (body) { r.method = "POST"; r.body = JSON.stringify(body) }
+  else if (token) r.method = "POST"
+  const txt = await r.loadString()
+  const code = r.response && r.response.statusCode
+  let j = {}
+  try { j = JSON.parse(txt) } catch (e) {}
+  if (code >= 400) { const e = new Error(j.message || `Bluesky svarade ${code}`); e.code = code; e.err = j.error; throw e }
+  return j
+}
+
+async function askLogin(msg) {
+  const a = new Alert()
+  a.title = "Logga in på Bluesky"
+  a.message = msg || "Användarnamn: det som står efter @ på din profil, eller din e-post. Lösenord: app-lösenordet."
+  a.addTextField("namn.bsky.social", Keychain.contains(K_ID) ? Keychain.get(K_ID) : "")
+  a.addSecureTextField("App-lösenord", "")
+  a.addAction("Logga in")
+  a.addCancelAction("Avbryt")
+  if ((await a.present()) < 0) return false
+  // Användarnamnet ska vara handle eller e-post. Saknas domänen läggs .bsky.social till.
+  let id = a.textFieldValue(0).trim().replace(/^@/, "").replace(/\s+/g, "").toLowerCase()
+  if (id && !id.includes(".") && !id.includes("@")) id += ".bsky.social"
+  Keychain.set(K_ID, id)
+  Keychain.set(K_PW, a.textFieldValue(1).trim())
+  return true
+}
+
+async function login() {
+  for (let tries = 0; tries < 3; tries++) {
+    if (!Keychain.contains(K_ID) || !Keychain.contains(K_PW)) { if (!(await askLogin())) return false }
+    try {
+      SESSION = await xrpc("com.atproto.server.createSession", {}, { identifier: Keychain.get(K_ID), password: Keychain.get(K_PW) })
+      return true
+    } catch (e) {
+      Keychain.remove(K_PW)
+      if (!(await askLogin(`Det gick inte att logga in (${e.message}). Användarnamnet är det efter @ på din profil, eller din e-post.`))) return false
+    }
+  }
+  return false
+}
+
+// Anropa, och förnya inloggningen en gång om den gått ut
+async function api(method, params) {
+  try { return await xrpc(method, params) }
+  catch (e) {
+    if (e.code === 400 && e.err === "ExpiredToken" || e.code === 401) {
+      try { SESSION = await xrpc("com.atproto.server.refreshSession", {}, null, SESSION.refreshJwt) }
+      catch (e2) { await login() }
+      return await xrpc(method, params)
+    }
+    throw e
+  }
+}
+
+// ---------- Inlägg till något sidan förstår ----------
+
+const POSTS = {}
+
+function ago(iso) {
+  const s = (Date.now() - new Date(iso)) / 1000
+  if (s < 60) return "nu"
+  if (s < 3600) return Math.floor(s / 60) + " min"
+  if (s < 86400) return Math.floor(s / 3600) + " tim"
+  if (s < 7 * 86400) return Math.floor(s / 86400) + " d"
+  return new Date(iso).toLocaleDateString("sv-SE", { day: "numeric", month: "short" })
+}
+
+function embedOf(e) {
+  if (!e) return null
+  const t = e.$type || ""
+  if (t.startsWith("app.bsky.embed.images")) return { images: (e.images || []).map((i) => ({ src: i.thumb, full: i.fullsize || i.thumb, w: i.aspectRatio && i.aspectRatio.width, h: i.aspectRatio && i.aspectRatio.height })) }
+  if (t.startsWith("app.bsky.embed.external")) {
+    const x = e.external || {}
+    let host = ""
+    try { host = x.uri.split("/")[2].replace(/^www\./, "") } catch (er) {}
+    return { link: { url: x.uri, title: x.title || x.uri, host, thumb: x.thumb || "" } }
+  }
+  if (t.startsWith("app.bsky.embed.video")) return { images: [{ src: e.thumbnail || "", w: e.aspectRatio && e.aspectRatio.width, h: e.aspectRatio && e.aspectRatio.height, video: true, play: e.playlist || "" }] }
+  if (t.startsWith("app.bsky.embed.recordWithMedia")) { const m = embedOf(e.media) || {}; m.quote = quoteOf(e.record && e.record.record); return m }
+  if (t.startsWith("app.bsky.embed.record")) return { quote: quoteOf(e.record) }
+  return null
+}
+function quoteOf(r) {
+  if (!r || !r.author || !r.value) return null
+  return { uri: r.uri, name: r.author.displayName || r.author.handle, handle: r.author.handle, text: r.value.text || "" }
+}
+
+// Bryt upp texten i bitar så länkar och @namn går att trycka på.
+// Bluesky anger positioner i UTF-8-byte, så vi räknar om till tecken.
+function segments(rec) {
+  const text = (rec && rec.text) || "", facets = (rec && rec.facets) || []
+  if (!facets.length) return null
+  const chars = Array.from(text), starts = []
+  let b = 0
+  for (const c of chars) { starts.push(b); const cp = c.codePointAt(0); b += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4 }
+  starts.push(b)
+  const idx = (byte) => { let i = starts.indexOf(byte); return i < 0 ? starts.findIndex((x) => x >= byte) : i }
+  const out = []; let pos = 0
+  facets.slice().sort((x, y) => x.index.byteStart - y.index.byteStart).forEach((f) => {
+    const s0 = idx(f.index.byteStart), e0 = idx(f.index.byteEnd)
+    if (s0 < pos || e0 <= s0) return
+    const ft = (f.features || [])[0] || {}
+    const seg = { t: chars.slice(s0, e0).join("") }
+    if ((ft.$type || "").endsWith("#link")) seg.url = ft.uri
+    else if ((ft.$type || "").endsWith("#mention")) seg.did = ft.did
+    else if ((ft.$type || "").endsWith("#tag")) seg.url = "https://bsky.app/hashtag/" + encodeURIComponent(ft.tag)
+    else return
+    if (s0 > pos) out.push({ t: chars.slice(pos, s0).join("") })
+    out.push(seg); pos = e0
+  })
+  if (pos < chars.length) out.push({ t: chars.slice(pos).join("") })
+  return out
+}
+
+function postOf(p, extra = {}) {
+  if (!p || !p.author) return null
+  POSTS[p.uri] = p
+  const a = p.author
+  return {
+    uri: p.uri, did: a.did, name: a.displayName || a.handle, handle: a.handle, avatar: a.avatar || "",
+    text: (p.record && p.record.text) || "", time: ago(p.indexedAt || (p.record && p.record.createdAt)),
+    full: new Date(p.indexedAt || p.record.createdAt).toLocaleString("sv-SE", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
+    replies: p.replyCount || 0, embed: embedOf(p.embed), segs: segments(p.record), ...extra,
+  }
+}
+
+function feedItem(it) {
+  const extra = {}
+  if (it.reason && it.reason.$type && it.reason.$type.includes("reasonRepost")) extra.repost = it.reason.by.displayName || it.reason.by.handle
+  if (it.reply && it.reply.parent && it.reply.parent.author) extra.replyTo = it.reply.parent.author.handle
+  return postOf(it.post, extra)
+}
+
+// ---------- Sidor ----------
+
+let CURSOR = null, PCURSOR = {}
+
+let MODE = Keychain.contains(K_MODE) ? Keychain.get(K_MODE) : "all"
+
+function matches(it) {
+  const p = it.post || {}, r = p.record || {}, e = p.embed || {}
+  const hay = [r.text, p.author && p.author.displayName, p.author && p.author.handle,
+    e.external && e.external.title, e.external && e.external.description,
+    e.record && e.record.value && e.record.value.text,
+    it.reason && it.reason.by && it.reason.by.displayName].join(" ").toLowerCase()
+  return FILTER.some((w) => hay.includes(w))
+}
+
+async function feedView(more) {
+  let items = [], pages = 0
+  do {
+    const j = await api("app.bsky.feed.getTimeline", { limit: 50, cursor: more || pages ? CURSOR : null })
+    CURSOR = j.cursor || null
+    items = items.concat(MODE === "all" ? (j.feed || []) : (j.feed || []).filter(matches))
+    pages++
+  } while (MODE !== "all" && items.length < 10 && CURSOR && pages < 8)
+  const posts = items.map(feedItem).filter(Boolean)
+  let seenAt = -1
+  if (!more && MODE === "all") {
+    const seen = Keychain.contains(K_SEEN) ? Keychain.get(K_SEEN) : null
+    seenAt = seen ? posts.findIndex((p) => p.uri === seen) : -1
+    if (posts.length) Keychain.set(K_SEEN, posts[0].uri)
+  }
+  return { view: "feed", more: !!more, posts, seenAt, end: !CURSOR, mode: MODE }
+}
+
+async function postView(uri) {
+  const j = await api("app.bsky.feed.getPostThread", { uri, depth: 1, parentHeight: 0 })
+  const t = j.thread || {}
+  const replies = (t.replies || []).map((r) => postOf(r.post)).filter(Boolean)
+  return { view: "post", post: postOf(t.post), replies }
+}
+
+async function profileView(actor, more) {
+  const [prof, f] = await Promise.all([
+    more ? Promise.resolve(null) : api("app.bsky.actor.getProfile", { actor }),
+    api("app.bsky.feed.getAuthorFeed", { actor, limit: 30, filter: "posts_no_replies", cursor: more ? PCURSOR[actor] : null }),
+  ])
+  PCURSOR[actor] = f.cursor || null
+  const posts = (f.feed || []).map(feedItem).filter(Boolean)
+  const p = prof && {
+    did: prof.did, name: prof.displayName || prof.handle, handle: prof.handle, avatar: prof.avatar || "",
+    bio: prof.description || "", follows: prof.followsCount || 0, followers: prof.followersCount || 0,
+  }
+  return { view: "profile", actor, more: !!more, profile: p, posts, end: !PCURSOR[actor] }
+}
+
+// ---------- Spara och dela ----------
+
+const webUrl = (p) => `https://bsky.app/profile/${p.author.handle}/post/${p.uri.split("/").pop()}`
+
+async function savePost(uri) {
+  const p = POSTS[uri]
+  if (!p) return "Hittar inte inlägget"
+  const fm = FileManager.iCloud()
+  const dir = fm.joinPath(fm.documentsDirectory(), "Referenser")
+  if (!fm.fileExists(dir)) fm.createDirectory(dir, true)
+  const id = new Date().toISOString().replace(/[:.]/g, "-")
+  const imgs = (p.embed && p.embed.images) || []
+  const files = []
+  for (let i = 0; i < imgs.length; i++) {
+    try {
+      const img = await new Request(imgs[i].fullsize || imgs[i].thumb).loadImage()
+      const name = `${id}-${i + 1}.jpg`
+      fm.writeImage(fm.joinPath(dir, name), img)
+      files.push(name)
+    } catch (e) {}
+  }
+  fm.writeString(fm.joinPath(dir, `${id}.json`), JSON.stringify({
+    saved: new Date().toISOString(), source: "Bluesky", url: webUrl(p),
+    author: p.author.displayName || p.author.handle, handle: p.author.handle,
+    text: (p.record && p.record.text) || "", images: files,
+  }, null, 2))
+  return "Sparat"
+}
+
+async function sharePost(uri) {
+  const p = POSTS[uri]
+  if (p) await ShareSheet.present([webUrl(p)])
+  return ""
+}
+
+// ---------- Gränssnitt ----------
+
+
+async function run(a) {
+  if (a === "feed") return await feedView(false)
+  if (a === "mode") {
+    MODE = MODE === "all" ? "filter" : "all"
+    Keychain.set(K_MODE, MODE)
+    const o = await feedView(false)
+    o.toast = MODE === "all" ? "Alla" : "Arsenal"
+    return o
+  }
+  if (a === "more") return await feedView(true)
+  if (a.startsWith("post:")) return await postView(a.slice(5))
+  if (a.startsWith("profile:")) return await profileView(a.slice(8), false)
+  if (a.startsWith("pmore:")) return await profileView(a.slice(6), true)
+  if (a.startsWith("save:")) return { toast: await savePost(a.slice(5)) }
+  if (a.startsWith("share:")) { await sharePost(a.slice(6)); return {} }
+  if (a.startsWith("open:")) {
+    // Öppnas inne i appen. Stäng med Klar så är du tillbaka i flödet.
+    try { await Safari.openInApp(a.slice(5), false) } catch (e) { Safari.open(a.slice(5)) }
+    return {}
+  }
+  return {}
+}
+
+
+
+// Inloggning i appens egen stil i stället för Scriptables ruta
+function askLogin(msg) {
+  return new Promise((resolve) => {
+    const el = document.getElementById("login")
+    document.getElementById("lmsg").textContent = msg || "Användarnamn: det som står efter @ på din profil, eller din e-post. Lösenord: ett app-lösenord."
+    document.getElementById("lid").value = Keychain.contains(K_ID) ? Keychain.get(K_ID) : ""
+    document.getElementById("lpw").value = ""
+    el.classList.add("on")
+    document.getElementById("lform").onsubmit = (e) => {
+      e.preventDefault()
+      let id = document.getElementById("lid").value.trim().replace(/^@/, "").replace(/\s+/g, "").toLowerCase()
+      if (id && !id.includes(".") && !id.includes("@")) id += ".bsky.social"
+      Keychain.set(K_ID, id)
+      Keychain.set(K_PW, document.getElementById("lpw").value.trim())
+      el.classList.remove("on")
+      resolve(true)
+    }
+  })
+}
+// Spara: läggs i en lista i telefonen
+async function savePost(uri) {
+  const p = POSTS[uri]
+  if (!p) return "Hittar inte inlägget"
+  let list = []
+  try { list = JSON.parse(Keychain.get("saved") || "[]") } catch (e) {}
+  list.unshift({ saved: new Date().toISOString(), url: webUrl(p), author: p.author.displayName || p.author.handle,
+    handle: p.author.handle, text: (p.record && p.record.text) || "",
+    images: ((p.embed && p.embed.images) || []).map((i) => i.fullsize || i.thumb) })
+  Keychain.set("saved", JSON.stringify(list.slice(0, 500)))
+  return "Sparat"
+}
+async function sharePost(uri) {
+  const p = POSTS[uri]
+  if (!p) return ""
+  try { if (navigator.share) await navigator.share({ url: webUrl(p) }) } catch (e) {}
+  return ""
+}
+
+  window.__run = run
+  window.__login = login
+})()
+;(function(){
+  var busy = false
+  window.send = function(a){
+    busy = true
+    window.__run(a).then(function(d){ show(d || {}) }).catch(function(e){ show({ toast: e.message }) }).then(function(){ busy = false })
+  }
+  window.waitTap = function(){}
+  window.__login().then(function(ok){
+    if (ok) send("feed")
+  })
+})()
+</script>
+</body></html>
