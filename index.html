@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795876629575"
+  var V = "1795876798246"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -78,7 +78,7 @@ html,body{min-height:100vh;min-height:100lvh}
 
 .view.mv.wh{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 .view.mv.wm{overflow:hidden}
-.wbox{height:calc(100lvh - env(safe-area-inset-top) - 66px - env(safe-area-inset-bottom) - 274px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.wbox{height:calc(100lvh - env(safe-area-inset-top) - 66px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom) + 250px);box-sizing:border-box}
 .wt{font-size:15px;color:var(--sub);margin-bottom:4px}
 .mh{padding:0 0 24px}
 .mh .ms{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub);margin-bottom:14px}
@@ -182,22 +182,22 @@ html,body{min-height:100vh;min-height:100lvh}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 66px);z-index:6;transform:translate(-50%,-8px);background:var(--toast);padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 /* Hjulet */
-#wheel{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:4;width:240px;height:240px;margin-left:-120px;border-radius:50%;background:var(--glass);
-  transform:scale(.2333);transform-origin:50% 100%;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .25s;touch-action:none}
+#wheel{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:4;width:210px;height:210px;margin-left:-105px;border-radius:50%;background:var(--glass);
+  transform:scale(.2667);transform-origin:50% 100%;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .25s;touch-action:none}
 #wheel.big{transform:none}
 #wheel.gone{opacity:0;pointer-events:none}
 #wheel .rd{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--dim);opacity:0;transition:opacity .25s,background .15s}
 #wheel.big .rd{opacity:1}
 #wheel .rd.r{background:var(--read)}
 #wheel .rd.c{background:var(--fg)}
-#knob{position:absolute;left:72px;top:72px;width:96px;height:96px;border-radius:50%;background:var(--knob);display:grid;place-items:center;transition:opacity .25s}
+#knob{position:absolute;left:63px;top:63px;width:84px;height:84px;border-radius:50%;background:var(--knob);display:grid;place-items:center;transition:opacity .25s}
 #wheel:not(.big) #knob{opacity:0}
 #hap{position:fixed;left:-100px;top:-100px;width:1px;height:1px;opacity:0;pointer-events:none}
 #knob{transition:transform .12s ease-out,opacity .25s}
 #knob.down{transform:scale(.94)}
 #knob.fire{animation:pop .28s cubic-bezier(.34,1.6,.64,1)}
 @keyframes pop{0%{transform:scale(.9)}100%{transform:scale(1)}}
-#wheel:not(.big).touch{transform:scale(.215)}
+#wheel:not(.big).touch{transform:scale(.245)}
 #wheel::before{content:"";position:absolute;inset:-28px;border-radius:50%}
 #wheel:not(.big)::before{inset:-40px}
 #wheel .rd.c{transition:none;animation:dot .22s ease-out}
@@ -206,7 +206,7 @@ html,body{min-height:100vh;min-height:100lvh}
 @keyframes dot2{0%{transform:scale(1.9)}100%{transform:scale(1)}}
 #knob i,#one{width:5px;height:5px;border-radius:50%;background:rgba(0,0,0,.25);transition:background .2s,box-shadow .2s}
 #knob i.on{background:#3cb55e;box-shadow:0 0 6px rgba(60,181,94,.7)}
-#one{position:absolute;left:50%;top:50%;width:21.4px;height:21.4px;margin:-10.7px;background:var(--fg);opacity:.85;transition:opacity .2s}
+#one{position:absolute;left:50%;top:50%;width:18.75px;height:18.75px;margin:-9.375px;background:var(--fg);opacity:.85;transition:opacity .2s}
 #wheel.big #one{opacity:0}
 .view.root{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 #pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 34px);z-index:4;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--fg);opacity:0;transform:scale(1)}
@@ -816,7 +816,7 @@ function openMatch(m){
   // Tolv prickar som en klocka, precis som i flödet
   function wheelDots(){
     var w = $("wheel"), dots = w.querySelectorAll(".rd")
-    if (dots.length !== 12){ dots.forEach(function(d){ d.remove() }); for (var i = 0; i < 12; i++){ var a = -Math.PI / 2 + 2 * Math.PI * i / 12, d = document.createElement("span"); d.className = "rd"; d.style.left = (120 + 110 * Math.cos(a) - 2.5) + "px"; d.style.top = (120 + 110 * Math.sin(a) - 2.5) + "px"; w.appendChild(d) } dots = w.querySelectorAll(".rd") }
+    if (dots.length !== 12){ dots.forEach(function(d){ d.remove() }); for (var i = 0; i < 12; i++){ var a = -Math.PI / 2 + 2 * Math.PI * i / 12, d = document.createElement("span"); d.className = "rd"; d.style.left = (105 + 96 * Math.cos(a) - 2.5) + "px"; d.style.top = (105 + 96 * Math.sin(a) - 2.5) + "px"; w.appendChild(d) } dots = w.querySelectorAll(".rd") }
     var at = ((WCNT % 12) + 12) % 12
     dots.forEach(function(d, k){ d.classList.toggle("c", k === at); d.classList.toggle("r", false) })
   }
@@ -1058,7 +1058,7 @@ function ring(){
     dots.forEach(function(d){ d.remove() })
     for (var i = 0; i < nd; i++){
       var a = -Math.PI / 2 + 2 * Math.PI * i / nd, d = document.createElement("span")
-      d.className = "rd"; d.style.left = (120 + 110 * Math.cos(a) - 2.5) + "px"; d.style.top = (120 + 110 * Math.sin(a) - 2.5) + "px"
+      d.className = "rd"; d.style.left = (105 + 96 * Math.cos(a) - 2.5) + "px"; d.style.top = (105 + 96 * Math.sin(a) - 2.5) + "px"
       w.appendChild(d)
     }
     dots = w.querySelectorAll(".rd")
