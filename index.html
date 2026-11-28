@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795864307810"
+  var V = "1795864460277"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -29,6 +29,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 button{font-family:inherit;color:inherit;border:0;background:none;padding:0;text-align:left}
 .top{position:fixed;left:0;right:0;top:0;z-index:3;background:var(--bg);padding-top:env(safe-area-inset-top);transform:translateY(-100%);transition:transform .25s}
 .top.on{transform:none}
+/* iOS-hemskärmsappar räknar höjden utan statusraden, så botten tog slut för tidigt. lvh är hela skärmen. */
+html,body{min-height:100vh;min-height:100lvh}
+.view,.sheet,#lb{bottom:auto;height:100vh;height:100lvh}
+#reader{bottom:auto;height:calc(100lvh - env(safe-area-inset-top) - 14px)}
 .view.root{padding-top:calc(env(safe-area-inset-top) + 14px)}
 .bar{position:relative;height:44px;display:flex;align-items:center;justify-content:center}
 .bar .l{font-size:15px;color:var(--sub)}
