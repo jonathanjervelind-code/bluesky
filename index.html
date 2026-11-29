@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795947261499"
+  var V = "1795947290285"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -541,10 +541,17 @@ function secEl(sec){
     $("views").insertBefore(v, $("views").firstChild); SECV[sec] = v
     if (sec === "news"){
       var cn = swrGet("news"); if (cn && cn.length){ NEWS = cn; NEWSN = Math.min(10, cn.length); drawNews() }
-      loadNews().then(function(){ swrSet("news", NEWS.slice(0, 40)); if (!(cn && cn.length && hasMoved("news"))) drawNews() })
+      loadNews().then(function(){
+        // Misslyckad hämtning (inget nät): behåll det sparade
+        if (!NEWS.length && cn && cn.length){ NEWS = cn; NEWSN = Math.min(10, cn.length); return }
+        swrSet("news", NEWS.slice(0, 40)); if (!(cn && cn.length && hasMoved("news"))) drawNews()
+      })
     } else if (sec === "fotboll"){
       var cf = swrGet("foot"); if (cf && cf.comps){ ALLM = cf; drawFoot() }
-      loadAll().then(function(){ swrSet("foot", ALLM); if (!(cf && cf.comps && hasMoved("fotboll"))) drawFoot() })
+      loadAll().then(function(){
+        if (!(ALLM && ALLM.comps && ALLM.comps.length) && cf && cf.comps){ ALLM = cf; return }
+        swrSet("foot", ALLM); if (!(cf && cf.comps && hasMoved("fotboll"))) drawFoot()
+      })
     }
   }
   return SECV[sec]
