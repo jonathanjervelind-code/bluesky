@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795946992648"
+  var V = "1795947261499"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -531,12 +531,21 @@ var SECTION = "bsky", LDH = '<div class="ld"></div>'
 function secH(){ return "" }
 // Varje del har en egen sida som ligger kvar, så bytet är omedelbart och scrollen sparas
 var SECV = {}, CURS = {}, ORDER = ["bsky", "fotboll", "news"]
+function hasMoved(sec){ var v = SECV[sec]; return !!v && (v.scrollTop > 10 || (SECTION === sec && WB && CUR > 0)) }
+// Senast hämtade läget sparas i telefonen och visas direkt nästa gång. Nytt hämtas i bakgrunden.
+function swrGet(k){ try { var x = localStorage.getItem("swr:" + k); return x ? JSON.parse(x) : null } catch (e) { return null } }
+function swrSet(k, d){ try { localStorage.setItem("swr:" + k, JSON.stringify(d)) } catch (e) {} }
 function secEl(sec){
   if (!SECV[sec]){
     var v = document.createElement("div"); v.className = "view root side"; v.innerHTML = LDH
     $("views").insertBefore(v, $("views").firstChild); SECV[sec] = v
-    if (sec === "news") loadNews().then(drawNews)
-    else if (sec === "fotboll") loadAll().then(drawFoot)
+    if (sec === "news"){
+      var cn = swrGet("news"); if (cn && cn.length){ NEWS = cn; NEWSN = Math.min(10, cn.length); drawNews() }
+      loadNews().then(function(){ swrSet("news", NEWS.slice(0, 40)); if (!(cn && cn.length && hasMoved("news"))) drawNews() })
+    } else if (sec === "fotboll"){
+      var cf = swrGet("foot"); if (cf && cf.comps){ ALLM = cf; drawFoot() }
+      loadAll().then(function(){ swrSet("foot", ALLM); if (!(cf && cf.comps && hasMoved("fotboll"))) drawFoot() })
+    }
   }
   return SECV[sec]
 }
@@ -870,6 +879,10 @@ function show(d){
   }
   if (d.view === "feed"){
     v = SECV.bsky || v
+    // Sparad kopia visas direkt vid start. Den riktiga ersätter den bara om man inte hunnit röra listan.
+    if (!d.more && !d.__cached){ try { localStorage.setItem("swr:feed", JSON.stringify(d)) } catch (e) {} }
+    if (!d.more && !d.__cached && v.__fromCache){ v.__fromCache = false; if (hasMoved("bsky")){ LOADING = false; return } }
+    if (d.__cached) v.__fromCache = true
     var h = ""
     d.posts.forEach(function(p, i){ if (i === d.seenAt && i > 0) h += '<div class="caught">Du är ikapp</div>'; h += postH(p) })
     if (!d.end) h += '<div class="ld more" data-more="feed"></div>'
@@ -1254,6 +1267,8 @@ function toTop(){
 
 STACK.push({ el: (function(){ var v = document.createElement("div"); v.className = "view root"; v.innerHTML = '<div class="ld"></div>'; $("views").appendChild(v); return v })(), label: "Flöde" })
 SECV.bsky = STACK[0].el
+;(function(){ var c = swrGet("feed"); if (c && c.posts && c.posts.length){ c.__cached = true; c.more = false; show(c) } })()
+setTimeout(function(){ secEl("fotboll"); secEl("news") }, 1200)
 </script>
 
 <div id="login"><form id="lform" autocomplete="on">
