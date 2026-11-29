@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1795883148358"
+  var V = "1795946992648"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -225,6 +225,7 @@ body.reading #reader{display:block}
 #reader .n1 .im{max-height:38vh}
 #reader .imgs.n2 .im,#reader .imgs.n4 .im{aspect-ratio:auto;height:19vh}
 body.reading .view.root{visibility:hidden}
+#rin .dim{filter:grayscale(1);opacity:.3}
 .vid{display:block;width:100%;max-height:70vh;border-radius:4px;background:#000;margin-top:0}
 .imgs .vid{grid-column:1/-1}
 #lb{position:fixed;inset:0;z-index:8;background:#000;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -1049,6 +1050,12 @@ function render(){
     h += x.outerHTML
   }
   rin.innerHTML = h
+  // Med hjulet läser man det översta. Allt under tonas ner till grått, bilder i svartvitt.
+  var seen = false
+  Array.prototype.forEach.call(rin.children, function(c){
+    if (c.classList.contains("p") || c.classList.contains("caught")){ if (seen) c.classList.add("dim"); seen = true }
+    else if (seen) c.classList.add("dim")
+  })
   OFF = 0; rin.style.transform = ""
   ring()
   if (CUR >= all.length - 4 && !LOADING){ var m = rootV().querySelector("[data-more]"); if (m){ if (m.dataset.more === "news") moreNews(); else { LOADING = true; send("more") } } }
