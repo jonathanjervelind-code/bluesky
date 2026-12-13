@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797199511636"
+  var V = "1797199898634"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -23,6 +23,8 @@ setTimeout(reveal, 900)
 <meta name="theme-color" content="#080808" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 <title>News</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -47,12 +49,12 @@ html,body{min-height:100vh;min-height:100lvh}
 .mrow .tr.lo .td,.mrow .tr.lo .cr{opacity:.45}
 .mrow .tn{display:flex;align-items:center;gap:10px;min-width:0}
 .mrow .tn .cr{width:20px;height:20px}
-#rin .sec.fbs{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:15px;color:var(--sub);margin:24px 0 10px}
+#rin .sec.fbs{font-family:"Newsreader",ui-serif,"New York",Georgia,serif;font-size:15px;color:var(--sub);margin:24px 0 10px}
 #rin>.sec.fbs:first-child{margin-top:0}
 #secs{display:flex;gap:24px;padding:0 0 8px;font-size:15px}
 #secs button{color:var(--sub);padding:0;transition:color .15s}
 #secs button.on{color:var(--fg)}
-.p.fb{padding:0;box-shadow:none;font-family:ui-serif,"New York",Charter,Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
+.p.fb{padding:0;box-shadow:none;font-family:"Newsreader",ui-serif,"New York",Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
 .p.fb .pst{padding:0 0 14px}
 .p.fb .pst .ks:first-child{padding-top:0}
 /* Match */
@@ -63,7 +65,7 @@ html,body{min-height:100vh;min-height:100lvh}
 @keyframes orb{from{transform:rotate(0) translateX(6px)}to{transform:rotate(360deg) translateX(6px)}}
 :root{--pl:#262626}
 @media (prefers-color-scheme: light){:root{--pl:#dcdcda}}
-.mv,#note{font-family:ui-serif,"New York",Charter,Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
+.mv,#note{font-family:"Newsreader",ui-serif,"New York",Georgia,serif;font-variant-numeric:tabular-nums lining-nums}
 .mv button{font:inherit;color:inherit;text-align:left}
 #note{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 66px);z-index:6;background:var(--panel);border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.12);opacity:0;transform:translateY(-16px);pointer-events:none;transition:opacity .3s,transform .4s cubic-bezier(.2,.8,.2,1)}
 #note.on{opacity:1;transform:none;pointer-events:auto}
@@ -129,7 +131,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .plr .lw i{display:block;height:3px}
 .view.root{padding-top:calc(env(safe-area-inset-top) + 66px)}
 .bar{position:relative;height:44px;display:flex;align-items:center;justify-content:center}
-.bar .l{font-size:15px;color:var(--sub);font-family:ui-serif,"New York",Charter,Georgia,serif}
+.bar .l{font-size:15px;color:var(--sub);font-family:"Newsreader",ui-serif,"New York",Georgia,serif}
 .back{position:absolute;left:12px;top:0;width:44px;height:44px;opacity:0;pointer-events:none;transition:opacity .2s}
 .back.on{opacity:1;pointer-events:auto}
 .back::before{content:"";position:absolute;left:10px;top:16px;width:11px;height:11px;border-left:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);transform:rotate(45deg)}
@@ -150,7 +152,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .who .n{font-size:17px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who .h{font-size:15px;line-height:1.3;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ln{color:var(--fg);text-decoration:underline;text-decoration-color:var(--sub);text-underline-offset:3px;text-decoration-thickness:1px}
-.txt{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:17px;line-height:1.35;margin-top:12px;white-space:pre-wrap;word-wrap:break-word}
+.txt{font-family:"Newsreader",ui-serif,"New York",Georgia,serif;font-size:17px;line-height:1.35;margin-top:12px;white-space:pre-wrap;word-wrap:break-word}
 .imgs{display:grid;gap:4px;margin-top:12px;border-radius:4px;overflow:hidden}
 .imgs.n2,.imgs.n4{grid-template-columns:1fr 1fr}
 .imgs.n3{grid-template-columns:2fr 1fr}
@@ -164,11 +166,11 @@ html,body{min-height:100vh;min-height:100lvh}
 .card{display:block;width:100%;font:inherit;color:inherit;text-align:left;margin-top:12px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--edge);overflow:hidden}
 .card .ct{aspect-ratio:1.91/1;background:var(--img) center/cover no-repeat}
 .card .cx{padding:12px}
-.card .t1{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:17px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .t1{font-family:"Newsreader",ui-serif,"New York",Georgia,serif;font-size:17px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card .t2{font-size:15px;color:var(--sub)}
 .q{display:block;width:100%;margin-top:12px;padding:12px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--edge)}
 .q .t2{font-size:15px;color:var(--sub)}
-.q .t1{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:15px;line-height:1.35;margin-top:4px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.q .t1{font-family:"Newsreader",ui-serif,"New York",Georgia,serif;font-size:15px;line-height:1.35;margin-top:4px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .rc{font-size:15px;color:var(--sub);margin-top:12px}
 .sec{font-size:15px;color:var(--sub);margin:28px 0 0}
 .caught{display:flex;align-items:center;gap:12px;padding:20px 0;font-size:15px;color:var(--sub)}
@@ -177,12 +179,16 @@ html,body{min-height:100vh;min-height:100lvh}
 .prof .av{width:72px;height:72px}
 .prof .n{font-size:17px;margin-top:16px}
 .prof .h{font-size:15px;color:var(--sub)}
-.prof .b{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:17px;line-height:1.35;margin-top:12px;max-width:320px;white-space:pre-wrap}
+.prof .b{font-family:"Newsreader",ui-serif,"New York",Georgia,serif;font-size:17px;line-height:1.35;margin-top:12px;max-width:320px;white-space:pre-wrap}
 .prof .s{font-size:15px;color:var(--sub);margin-top:12px}
 .empty{font-size:15px;color:var(--sub);text-align:center;padding:40px 0}
 .p.hold{opacity:.45;transition:opacity .5s linear}
 /* Samma rörelser som i Remind me: allt glider in mjukt, lite i taget */
 :root{--ease:cubic-bezier(.2,.7,.2,1)}
+/* Typsnittets egen kerning och optiska storlekar, som automatisk kerning i InDesign */
+body{font-kerning:normal;font-optical-sizing:auto;text-rendering:optimizeLegibility;font-feature-settings:"kern" 1,"liga" 1}
+/* Hjulet: lätt frostat, mindre, ingen skugga */
+#wheel{background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.15);backdrop-filter:blur(10px) saturate(1.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 .5px rgba(255,255,255,.08)}
 html.boot body{opacity:0}
 body{transition:opacity .45s var(--ease)}
 /* Bilder tonas in när de laddats i stället för att poppa upp */
@@ -190,8 +196,8 @@ body{transition:opacity .45s var(--ease)}
 /* Små knappar svarar på tryck, som i Remind me */
 .who .av,.back,.opt,.card,.q,.mrow{transition:transform .14s var(--ease),opacity .14s var(--ease)}
 .who:active .av{transform:scale(.94)}
-/* Typografi: allt i New York, en storlek. Hierarkin skapas med färg. */
-.p:not(.fb),.prof,.view .sec,#rin .sec,.caught,.empty,.opt,.toast{font-family:ui-serif,"New York",Charter,Georgia,serif}
+/* Typografi: allt i Newsreader, en storlek. Hierarkin skapas med färg. */
+.p:not(.fb),.prof,.view .sec,#rin .sec,.caught,.empty,.opt,.toast{font-family:"Newsreader",ui-serif,"New York",Georgia,serif}
 .p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rc,.p:not(.fb) .tag,.q .t1,.q .t2,.card .t1,.card .t2,.view .sec,#rin .sec,.caught,.empty,.prof .n,.prof .h,.prof .b,.prof .s{font-size:17px;line-height:1.35}
 .p:not(.big):not(.fb) .who{gap:8px;align-items:baseline;min-width:0}
 .p:not(.big):not(.fb) .who .n{flex:none;max-width:70%}
@@ -219,7 +225,7 @@ body{transition:opacity .45s var(--ease)}
 /* Hjulet */
 #wheel{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:4;width:210px;height:210px;margin-left:-105px;border-radius:50%;background:var(--glass);
   transform:scale(.2667);transform-origin:50% 100%;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .25s;touch-action:none}
-#wheel.big{transform:none}
+#wheel.big{transform:scale(.86)}
 #wheel.gone{opacity:0;pointer-events:none}
 #wheel .rd{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--dim);opacity:0;transition:opacity .25s,background .15s}
 #wheel.big .rd{opacity:1}
