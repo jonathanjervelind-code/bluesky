@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797200819455"
+  var V = "1797200931375"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -222,8 +222,9 @@ body{transition:opacity .45s var(--ease)}
 .p:not(.fb) .row{align-items:center}
 .rt{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none;padding-left:12px}
 .rt .h{color:var(--sub)}
-.p .rb{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 8px;box-sizing:border-box;border-radius:14px;box-shadow:inset 0 0 0 1px var(--edge);color:var(--name);text-align:center;line-height:1 !important;font-variant-numeric:lining-nums tabular-nums;transition:background .25s var(--ease),color .25s var(--ease),box-shadow .25s var(--ease)}
-.p .rb.on{background:var(--fg);color:var(--bg);box-shadow:inset 0 0 0 1px var(--fg)}
+.p .rb{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 8px;box-sizing:border-box;border-radius:14px;background:var(--fg);color:var(--bg);box-shadow:inset 0 0 0 1px var(--fg);text-align:center;line-height:1 !important;font-variant-numeric:lining-nums tabular-nums;transition:background .25s var(--ease),color .25s var(--ease),box-shadow .25s var(--ease)}
+/* Ifylld betyder att det finns svar att läsa. Utfälld blir den en tunn ring. */
+.p .rb.on{background:transparent;color:var(--name);box-shadow:inset 0 0 0 1px var(--edge)}
 .p > .tag{display:flex;align-items:center;gap:6px;color:var(--sub);max-width:none;margin-bottom:4px}
 /* Svar och citat: ett streck till vänster i stället för en ruta */
 .q{padding:0 0 0 14px;border-radius:0;box-shadow:inset 1px 0 0 var(--edge)}
