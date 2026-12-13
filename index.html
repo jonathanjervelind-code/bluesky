@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1797197333981"
+  var V = "1797197519411"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -593,7 +593,8 @@ function loadPL(){
       var last = post.length ? post[0].t : 0
       list = post.filter(function(m){ return last - m.t < 4 * DAY })
     }
-    list.sort(function(a, b){ return (isArs(b) - isArs(a)) || (a.t - b.t) })
+    // Arsenal överst, sedan senast spelade först
+    list.sort(function(a, b){ return (isArs(b) - isArs(a)) || (b.t - a.t) })
     var open = list
     return Promise.all(open.map(function(m){ return plStats(m).catch(function(){ return null }) })).then(function(st){
       open.forEach(function(m, i){ if (st[i]) m.__s = st[i] })
