@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1797197519411"
+  var V = "1797198135953"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -39,7 +39,9 @@ html,body{min-height:100vh;min-height:100lvh}
 .view.root.side{visibility:hidden}
 .view.root.side.peek{visibility:visible}
 .td{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 10px 1px 0;vertical-align:middle}
-.mrow .tr.lo .td{opacity:.45}
+.mrow .tr.lo .td,.mrow .tr.lo .cr{opacity:.45}
+.mrow .tn{display:flex;align-items:center;gap:10px;min-width:0}
+.mrow .tn .cr{width:20px;height:20px}
 #rin .sec.fbs{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:15px;color:var(--sub);margin:24px 0 10px}
 #rin>.sec.fbs:first-child{margin-top:0}
 #secs{display:flex;gap:24px;padding:0 0 8px;font-size:15px}
@@ -700,8 +702,8 @@ function rowH(m, i){
   var loH = post && hs < as, loA = post && as < hs, pre = m.state === "pre"
   var when = m.state === "in" ? '<i class="live"></i>' + escH(minuteOf(m.st)) : pre ? (sameDay(m.t) ? "" : escH(tomorrow(m.t) ? "i morgon" : dateS(m.t)) + "<br>") + timeS(m.t) : escH(sameDay(m.t) ? "Slut" : dateS(m.t))
   return '<span class="mrow"' + (i != null ? ' data-mi="' + i + '"' : "") + '><span class="mm">' + when + '</span><span class="tt">' +
-    '<span class="tr' + (loH ? " lo" : "") + '"><span><i class="td" style="background:' + tcol(m.h.team) + '"></i>' + escH(m.h.team.displayName) + '</span><span>' + (pre ? "" : escH(m.h.score)) + '</span></span>' +
-    '<span class="tr' + (loA ? " lo" : "") + '"><span><i class="td" style="background:' + tcol(m.a.team) + '"></i>' + escH(m.a.team.displayName) + '</span><span>' + (pre ? "" : escH(m.a.score)) + '</span></span></span></span>'
+    '<span class="tr' + (loH ? " lo" : "") + '"><span class="tn">' + crest(m.h.team) + escH(m.h.team.displayName) + '</span><span>' + (pre ? "" : escH(m.h.score)) + '</span></span>' +
+    '<span class="tr' + (loA ? " lo" : "") + '"><span class="tn">' + crest(m.a.team) + escH(m.a.team.displayName) + '</span><span>' + (pre ? "" : escH(m.a.score)) + '</span></span></span></span>'
 }
 var MBYID = {}
 // Länkar som skickar vidare till en annan app (t.ex. NYT) lämnar annars en tom webbruta kvar i appen.
