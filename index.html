@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797200931375"
+  var V = "1797201020910"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -242,6 +242,7 @@ body{transition:opacity .45s var(--ease)}
 .ri .rh .h{margin-left:auto;padding-left:12px;color:var(--sub)}
 .ri .txt{margin-top:0}
 .ri.all{color:var(--sub)}
+.acc.open .ri.pre{opacity:0;transform:translateY(4px);transition:none}
 .back:active{transform:scale(.9)}
 .opt:active{opacity:.5}
 .card:active,.q:active{transform:scale(.98)}
@@ -375,14 +376,34 @@ function toggleThr(el){
   if (acc.dataset.ok){ acc.classList.add("open"); return true }
   send("thr:" + el.dataset.uri); return true
 }
+// Tre svar först. "Visa mer" fäller ut fem till varje gång, tills svaren är slut.
+var THR = {}
+function riH(r, i){
+  PD[r.uri] = r; AU[r.did] = { name: r.name, handle: r.handle, avatar: r.avatar }
+  return '<div class="ri" data-post="' + escH(r.uri) + '" style="--i:' + i + '"><div class="rh"><span class="n">' + escH(r.name) + '</span><span class="h">' + escH(r.time) + '</span></div><div class="txt">' + txtH(r) + '</div></div>'
+}
+function thrH(uri){
+  var t = THR[uri], h = t.list.slice(0, t.n).map(riH).join("")
+  if (t.n < t.list.length) h += '<button class="ri all" data-mthr="' + escH(uri) + '" style="--i:' + t.n + '">Visa mer</button>'
+  return '<div class="rep">' + h + '</div>'
+}
 function fillThread(d){
-  var h = '<div class="rep">' + d.replies.map(function(r, i){
-    PD[r.uri] = r; AU[r.did] = { name: r.name, handle: r.handle, avatar: r.avatar }
-    return '<div class="ri" data-post="' + escH(r.uri) + '" style="--i:' + i + '"><div class="rh"><span class="n">' + escH(r.name) + '</span><span class="h">' + escH(r.time) + '</span></div><div class="txt">' + txtH(r) + '</div></div>'
-  }).join("") + '<button class="ri all" data-post="' + escH(d.uri) + '" style="--i:' + d.replies.length + '">Alla ' + d.total + ' svar</button></div>'
+  THR[d.uri] = { list: d.replies, n: 3 }
   document.querySelectorAll('.p[data-uri="' + d.uri.replace(/"/g, "") + '"] .acc').forEach(function(acc){
-    acc.firstChild.innerHTML = h; acc.dataset.ok = "1"; acc.offsetWidth
+    acc.firstChild.innerHTML = thrH(d.uri); acc.dataset.ok = "1"; acc.offsetWidth
     if (acc.parentNode.querySelector(".rb.on")) acc.classList.add("open")
+  })
+}
+function moreThr(uri){
+  var t = THR[uri]; if (!t) return
+  var from = t.n; t.n = Math.min(t.list.length, t.n + 5)
+  document.querySelectorAll('.p[data-uri="' + uri.replace(/"/g, "") + '"] .rep').forEach(function(rp){
+    var b = rp.querySelector("[data-mthr]"); if (b) b.remove()
+    var h = t.list.slice(from, t.n).map(function(r, k){ return riH(r, k) }).join("")
+    if (t.n < t.list.length) h += '<button class="ri all" data-mthr="' + escH(uri) + '" style="--i:' + (t.n - from) + '">Visa mer</button>'
+    rp.insertAdjacentHTML("beforeend", h)
+    // De nya svaren glider in som de första
+    Array.prototype.forEach.call(rp.querySelectorAll(".ri"), function(x, k){ if (k >= from){ x.classList.add("pre"); x.offsetWidth; x.classList.remove("pre") } })
   })
 }
 
@@ -1118,6 +1139,7 @@ document.addEventListener("click", function(e){
     if (location.protocol.indexOf("http") === 0){ EXTW = window.open(b.dataset.open, "_blank"); return }
     send("open:" + b.dataset.open); return
   }
+  if ((b = e.target.closest("[data-mthr]"))){ moreThr(b.dataset.mthr); return }
   if ((b = e.target.closest("[data-profile]"))){ openProfile(b.dataset.profile); return }
   if ((b = e.target.closest("[data-post]"))){ openPost(b.dataset.post); return }
   if ((b = e.target.closest(".p")) && !b.classList.contains("big")){ if (!b.classList.contains("fb") && toggleThr(b)) return; openPost(b.dataset.uri); return }
@@ -1845,7 +1867,7 @@ async function run(a) {
     const reps = (t.replies || []).map((r) => r.post).filter((p) => p && p.author && !paywalled(p))
     const fol = (p) => (p.author.viewer && p.author.viewer.following ? 1 : 0)
     reps.sort((x, y) => fol(y) - fol(x) || (y.likeCount || 0) - (x.likeCount || 0))
-    return { view: "thread", uri, total: (t.post && t.post.replyCount) || reps.length, replies: reps.slice(0, 3).map((p) => postOf(p)).filter(Boolean) }
+    return { view: "thread", uri, total: (t.post && t.post.replyCount) || reps.length, replies: reps.slice(0, 80).map((p) => postOf(p)).filter(Boolean) }
   }
   if (a.startsWith("share:")) { await sharePost(a.slice(6)); return {} }
   if (a.startsWith("open:")) {
