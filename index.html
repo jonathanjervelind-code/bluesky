@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797201393691"
+  var V = "1797201487571"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -231,7 +231,9 @@ body{transition:opacity .45s var(--ease)}
 .p > .tag{display:flex;align-items:center;gap:6px;color:var(--sub);max-width:none;margin-bottom:4px}
 /* Svar och citat: ett streck till vänster i stället för en ruta */
 .q{padding:0 0 0 14px;border-radius:0;box-shadow:inset 1px 0 0 var(--edge)}
-.q .t2 .qn+span{color:var(--sub)}
+.q .t2{display:flex;align-items:center;gap:8px;height:24px}
+.q .t2 .qn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q .t2 .qt{margin-left:auto;padding-left:12px;color:var(--sub);flex:none}
 .q .t1{margin-top:0}
 /* Dragspelet, samma rörelse som i Remind me */
 .acc{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
@@ -355,7 +357,7 @@ function embedH(e){
   }
   if (e.link) h += '<button class="card" data-open="' + escH(e.link.url) + '">' + (e.link.thumb ? '<div class="ct"' + bg(e.link.thumb) + '></div>' : '') +
     '<div class="cx"><div class="t1">' + escH(e.link.title) + '</div><div class="t2">' + escH(e.link.host) + '</div></div></button>'
-  if (e.quote) h += '<button class="q" data-post="' + escH(e.quote.uri) + '"><div class="t2"><span class="qn">' + escH(e.quote.name) + '</span>' + (e.quote.time ? ' <span>' + escH(e.quote.time) + '</span>' : '') + '</div><div class="t1">' + escH(e.quote.text) + '</div></button>'
+  if (e.quote) h += '<button class="q" data-post="' + escH(e.quote.uri) + '"><div class="t2">' + dotH(e.quote.avatar) + '<span class="qn">' + escH(e.quote.name) + '</span>' + (e.quote.time ? '<span class="qt">' + escH(e.quote.time) + '</span>' : '') + '</div><div class="t1">' + escH(e.quote.text) + '</div></button>'
   return h
 }
 function postH(p, big){
@@ -367,7 +369,7 @@ function postH(p, big){
   return '<div class="p' + (big ? ' big' : '') + '" data-uri="' + escH(p.uri) + '">' + (tag ? '<div class="tag">' + tag + '</div>' : '') + '<div class="row">' +
     '<button class="who" data-profile="' + escH(p.did) + '">' + dotH(p.avatar) + '<span class="n">' + escH(p.name) + '</span>' + (big ? '<span class="h">@' + escH(p.handle) + '</span>' : '') + '</button>' +
     (big ? '' : '<span class="rt"><span class="h">' + escH(p.time) + '</span>' + (p.replies ? '<button class="rb" data-thr="' + escH(p.uri) + '"><span>' + p.replies + '</span></button>' : '') + '</span>') + '</div>' +
-    (p.parent && !big ? '<button class="q ctx" data-post="' + escH(p.parent.uri) + '"><div class="t2"><span class="qn">' + escH(p.parent.name) + '</span>' + (p.parent.time ? ' <span>' + escH(p.parent.time) + '</span>' : '') + '</div><div class="t1">' + escH(p.parent.text) + '</div></button>' : '') +
+    (p.parent && !big ? '<button class="q ctx" data-post="' + escH(p.parent.uri) + '"><div class="t2">' + dotH(p.parent.avatar) + '<span class="qn">' + escH(p.parent.name) + '</span>' + (p.parent.time ? '<span class="qt">' + escH(p.parent.time) + '</span>' : '') + '</div><div class="t1">' + escH(p.parent.text) + '</div></button>' : '') +
     '<div class="txt">' + txtH(p) + '</div>' + embedH(p.embed) +
     (big ? '<div class="rc">' + escH(p.full) + '</div>' : p.replies ? '<div class="acc"><div class="accin"></div></div>' : '') + '</div>'
 }
@@ -1656,7 +1658,7 @@ function nm(a) {
 }
 function quoteOf(r) {
   if (!r || !r.author || !r.value) return null
-  return { uri: r.uri, name: nm(r.author), handle: r.author.handle, text: r.value.text || "", time: ago(r.indexedAt || r.value.createdAt) }
+  return { uri: r.uri, name: nm(r.author), handle: r.author.handle, text: r.value.text || "", time: ago(r.indexedAt || r.value.createdAt), avatar: r.author.avatar || "" }
 }
 
 // Bryt upp texten i bitar så länkar och @namn går att trycka på.
@@ -1702,7 +1704,7 @@ function feedItem(it) {
   const extra = {}
   if (it.reason && it.reason.$type && it.reason.$type.includes("reasonRepost")) extra.repost = nm(it.reason.by)
   const par = it.reply && it.reply.parent
-  if (par && par.author) extra.parent = { uri: par.uri, name: nm(par.author), time: ago(par.indexedAt || (par.record && par.record.createdAt)), text: ((par.record && par.record.text) || "").slice(0, 280) }
+  if (par && par.author) extra.parent = { uri: par.uri, name: nm(par.author), avatar: par.author.avatar || "", time: ago(par.indexedAt || (par.record && par.record.createdAt)), text: ((par.record && par.record.text) || "").slice(0, 280) }
   return postOf(it.post, extra)
 }
 
