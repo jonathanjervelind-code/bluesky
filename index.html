@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1797198135953"
+  var V = "1797198290323"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -1517,6 +1517,20 @@ let CURSOR = null, PCURSOR = {}
 
 let MODE = "all"
 
+// Inlägg som leder till betaltjänster visas inte, inte heller när någon delar dem
+const PAYWALL = ["patreon.com", "ko-fi.com", "buymeacoffee.com", "gumroad.com", "onlyfans.com", "fansly.com", "memberful.com", "subscribestar.com"]
+function paywalled(p) {
+  if (!p) return false
+  const r = p.record || {}, e = p.embed || {}, out = [r.text || ""]
+  const ext = e.external || (e.media && e.media.external)
+  if (ext && ext.uri) out.push(ext.uri)
+  if (r.embed && r.embed.external && r.embed.external.uri) out.push(r.embed.external.uri)
+  if (r.embed && r.embed.media && r.embed.media.external) out.push(r.embed.media.external.uri || "")
+  ;(r.facets || []).forEach((f) => (f.features || []).forEach((x) => { if (x.uri) out.push(x.uri) }))
+  const h = out.join(" ").toLowerCase()
+  return PAYWALL.some((d) => h.includes(d))
+}
+
 function matches(it) {
   const p = it.post || {}, r = p.record || {}, e = p.embed || {}
   const hay = [r.text, p.author && p.author.displayName, p.author && p.author.handle,
@@ -1531,7 +1545,7 @@ async function feedView(more) {
   do {
     const j = await api("app.bsky.feed.getTimeline", { limit: 50, cursor: more || pages ? CURSOR : null })
     CURSOR = j.cursor || null
-    items = items.concat(MODE === "all" ? (j.feed || []) : (j.feed || []).filter(matches))
+    items = items.concat((MODE === "all" ? (j.feed || []) : (j.feed || []).filter(matches)).filter((it) => !paywalled(it.post)))
     pages++
   } while (MODE !== "all" && items.length < 10 && CURSOR && pages < 8)
   const posts = items.map(feedItem).filter(Boolean)
@@ -1585,7 +1599,7 @@ async function exploreView() {
     try {
       const j = await api("app.bsky.feed.searchPosts", { q: t.q, sort: "top", since, limit: 25 })
       const rank = (p) => (t.actors.includes(p.author.did) ? 0 : !(p.author.viewer && p.author.viewer.following) ? 1 : 2)
-      return (j.posts || []).filter((p) => p.author && p.record && !p.record.reply && ((p.record.text || "").length >= 40 || p.embed))
+      return (j.posts || []).filter((p) => p.author && p.record && !p.record.reply && !paywalled(p) && ((p.record.text || "").length >= 40 || p.embed))
         .map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).map((x) => x.p)
     } catch (e) { return [] }
   }))
