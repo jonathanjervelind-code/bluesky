@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797201284441"
+  var V = "1797201393691"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -200,7 +200,7 @@ body{transition:opacity .45s var(--ease)}
 .p:not(.fb),.prof,.view .sec,#rin .sec,.caught,.empty,.opt,.toast{font-family:"Newsreader",ui-serif,"New York",Georgia,serif}
 .p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rc,.p:not(.fb) .tag,.q .t1,.q .t2,.card .t1,.card .t2,.view .sec,#rin .sec,.caught,.empty,.prof .n,.prof .h,.prof .b,.prof .s{font-size:17px;line-height:1.35}
 .p:not(.fb) .who{gap:8px;align-items:center;min-width:0;flex:0 1 auto}
-.p:not(.fb) .who .n{flex:none;max-width:70%}
+.p:not(.fb) .who .n{flex:0 1 auto;max-width:none;min-width:0}
 .p:not(.fb) .txt{margin-top:0}
 /* Namn 70 % vitt, tid och metadata 50 % */
 :root{--name:rgba(245,245,243,.7)}
