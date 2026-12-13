@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797201593091"
+  var V = "1797201687814"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -236,6 +236,7 @@ body{transition:opacity .45s var(--ease)}
 .q .t2 .qn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .q .t2 .qt{margin-left:auto;padding-left:12px;color:var(--sub);flex:none}
 .q .t1{margin-top:0}
+.q.full .t1{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap}
 /* Dragspelet, samma rörelse som i Remind me */
 .acc{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
 .acc.open{grid-template-rows:1fr}
@@ -1195,6 +1196,8 @@ document.addEventListener("click", function(e){
     if (location.protocol.indexOf("http") === 0){ EXTW = window.open(b.dataset.open, "_blank"); return }
     send("open:" + b.dataset.open); return
   }
+  // Citat och svar-på fälls ut på plats i stället för att öppna en ny sida
+  if ((b = e.target.closest(".q"))){ b.classList.toggle("full"); return }
   if ((b = e.target.closest("[data-mthr]"))){ moreThr(b.dataset.mthr); return }
   if ((b = e.target.closest("[data-profile]"))){ openProfile(b.dataset.profile); return }
   if ((b = e.target.closest("[data-post]"))){ openPost(b.dataset.post); return }
@@ -1707,7 +1710,7 @@ function feedItem(it) {
   const extra = {}
   if (it.reason && it.reason.$type && it.reason.$type.includes("reasonRepost")) extra.repost = nm(it.reason.by)
   const par = it.reply && it.reply.parent
-  if (par && par.author) extra.parent = { uri: par.uri, name: nm(par.author), avatar: par.author.avatar || "", time: ago(par.indexedAt || (par.record && par.record.createdAt)), text: ((par.record && par.record.text) || "").slice(0, 280) }
+  if (par && par.author) extra.parent = { uri: par.uri, name: nm(par.author), avatar: par.author.avatar || "", time: ago(par.indexedAt || (par.record && par.record.createdAt)), text: (par.record && par.record.text) || "" }
   return postOf(it.post, extra)
 }
 
