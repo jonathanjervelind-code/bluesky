@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797201020910"
+  var V = "1797201111250"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -219,7 +219,8 @@ body{transition:opacity .45s var(--ease)}
 .mrow .tn .tm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mh .mt .n{flex:1}
 /* Inlägg: tid och svarsring uppe till höger */
-.p:not(.fb) .row{align-items:center}
+.p:not(.fb) .row{align-items:center;height:28px}
+/* Namnraden är alltid lika hög som ringen, så texten börjar på samma höjd med eller utan svar */
 .rt{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none;padding-left:12px}
 .rt .h{color:var(--sub)}
 .p .rb{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 8px;box-sizing:border-box;border-radius:14px;background:var(--fg);color:var(--bg);box-shadow:inset 0 0 0 1px var(--fg);text-align:center;line-height:1 !important;font-variant-numeric:lining-nums tabular-nums;transition:background .25s var(--ease),color .25s var(--ease),box-shadow .25s var(--ease)}
