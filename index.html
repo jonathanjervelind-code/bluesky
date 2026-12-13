@@ -2,13 +2,18 @@
 <html><head>
 <script>
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
-// och laddar om direkt om det finns en nyare.
-(function(){
-  var V = "1797198749962"
+// och laddar om direkt om det finns en nyare. Appen syns först när det är klart, och tonas då in,
+// så att en omladdning aldrig blinkar förbi.
+document.documentElement.className = "boot"
+function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
+setTimeout(reveal, 900)
+;(function(){
+  var V = "1797198947420"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
-  }).catch(function(){})
+    else reveal()
+  }).catch(reveal)
 })()
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -178,6 +183,16 @@ html,body{min-height:100vh;min-height:100lvh}
 .p.hold{opacity:.45;transition:opacity .5s linear}
 /* Samma rörelser som i Remind me: allt glider in mjukt, lite i taget */
 :root{--ease:cubic-bezier(.2,.7,.2,1)}
+html.boot body{opacity:0}
+body{transition:opacity .45s var(--ease)}
+/* Bilder tonas in när de laddats i stället för att poppa upp */
+.av,.im,.ct{transition:opacity .35s var(--ease)}
+/* Små knappar svarar på tryck, som i Remind me */
+.who .av,.back,.opt,.card,.q,.mrow{transition:transform .14s var(--ease),opacity .14s var(--ease)}
+.who:active .av{transform:scale(.94)}
+.back:active{transform:scale(.9)}
+.opt:active{opacity:.5}
+.card:active,.q:active{transform:scale(.98)}
 @keyframes fadein{from{opacity:0;transform:translateY(4px)}}
 .in{animation:fadein .22s var(--ease) both}
 .ks.in{animation-duration:.25s}
@@ -299,6 +314,9 @@ function postH(p, big){
 function current(){ return STACK[STACK.length - 1] }
 // De första tolv sakerna glider in en efter en. Matchstatistiken kommer strax efter sin match.
 function stagger(v){
+  // Varje sida glider in en gång, när innehållet kommer första gången. Uppdateringar byts tyst.
+  if (v.__drawn) return
+  v.__drawn = true
   var k = 0
   Array.prototype.forEach.call(v.querySelectorAll(".p, .sec, .prof, .caught, .empty"), function(el){
     if (k >= 12) return
@@ -307,6 +325,15 @@ function stagger(v){
     k++
   })
 }
+function fadeImgs(root){
+  Array.prototype.forEach.call(root.querySelectorAll ? root.querySelectorAll(".av, .im, .ct") : [], function(el){
+    var m = (el.style.backgroundImage || "").match(/url\("?([^")]+)/); if (!m) return
+    var im = new Image(); im.src = m[1]
+    if (im.complete) return
+    el.style.opacity = "0"; im.onload = im.onerror = function(){ el.style.opacity = "" }
+  })
+}
+new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(function(n){ if (n.nodeType === 1) fadeImgs(n) }) }) }).observe(document.documentElement, { childList: true, subtree: true })
 document.addEventListener("animationend", function(e){ var t = e.target; if (t.classList && t.classList.contains("in")){ t.classList.remove("in"); t.style.animationDelay = "" } })
 function txtH(p){
   if (!p.segs) return escH(p.text)
@@ -563,7 +590,7 @@ function secEl(sec){
     } else if (sec === "fotboll"){
       var cf = swrGet("pl"); if (cf && cf.list){ PL = cf; drawFoot() }
       loadPL().then(function(){
-        swrSet("pl", PL); drawFoot(!!(cf && cf.list && hasMoved("fotboll")))
+        swrSet("pl", PL); drawFoot(!!(cf && cf.list))
       }).catch(function(){ if (!PL) drawFoot() })
     }
   }
@@ -642,6 +669,9 @@ function plH(m){
 }
 function drawFoot(keep){
   var v = secEl("fotboll"), y = v.scrollTop
+  var key = PL ? JSON.stringify(PL.list.map(function(m){ return [m.id, m.h.score, m.a.score, m.st && m.st.displayClock, m.__s] })) : ""
+  if (PL && v.__key === key) return
+  v.__key = key
   v.innerHTML = !PL ? LDH : PL.list.length ? '<div class="mv">' + PL.list.map(plH).join("") + '</div>' : '<div class="empty">Inga matcher</div>'
   v.scrollTop = keep ? y : 0
   if (!keep) stagger(v)
@@ -659,6 +689,9 @@ function drawExplore(d){
   var v = secEl("explore")
   if (!d.__cached){ swrSet("explore", { groups: d.groups }); if (v.__fromCache){ v.__fromCache = false; if (hasMoved("explore")) return } }
   else v.__fromCache = true
+  var key = (d.groups || []).map(function(g){ return g.name + ":" + g.posts.map(function(p){ return p.uri }).join(",") }).join("|")
+  if (v.__key === key) return
+  v.__key = key
   var h = ""
   ;(d.groups || []).forEach(function(g){
     h += '<div class="sec">' + escH(g.name) + '</div>'
@@ -931,6 +964,10 @@ function show(d){
     if (!d.more && !d.__cached){ try { localStorage.setItem("swr:feed", JSON.stringify(d)) } catch (e) {} }
     if (!d.more && !d.__cached && v.__fromCache){ v.__fromCache = false; if (hasMoved("bsky")){ LOADING = false; return } }
     if (d.__cached) v.__fromCache = true
+    // Samma inlägg som redan visas: rör ingenting, så blinkar inget
+    var key = d.posts.map(function(p){ return p.uri + ":" + p.replies }).join("|")
+    if (!d.more && v.__key === key){ LOADING = false; return }
+    if (!d.more) v.__key = key
     var h = ""
     d.posts.forEach(function(p, i){ if (i === d.seenAt && i > 0) h += '<div class="caught">Du är ikapp</div>'; h += postH(p) })
     if (!d.end) h += '<div class="ld more" data-more="feed"></div>'
@@ -1061,7 +1098,7 @@ function pullRelease(){
   var v = pv(), d = $("pull"), go = ARMED, sub = PV && PV !== rootV() ? PV : null
   v.style.transition = ""; v.classList.add("spring"); v.style.transform = ""
   PULLD = 0; ARMED = false; PULLRAW = 0
-  if (go){ plopp(); d.classList.remove("armed"); d.classList.add("pop"); if (sub){ if (sub.__refresh) sub.__refresh() } else if (SECTION === "explore") send("explore"); else if (SECTION === "fotboll") loadPL().then(function(){ swrSet("pl", PL); drawFoot(true) }).catch(function(){}); else { LOADING = true; send("feed") } }
+  if (go){ plopp(); d.classList.remove("armed"); d.classList.add("pop"); if (!sub) rootV().__drawn = false; if (sub){ if (sub.__refresh) sub.__refresh() } else if (SECTION === "explore") send("explore"); else if (SECTION === "fotboll") loadPL().then(function(){ swrSet("pl", PL); drawFoot(true) }).catch(function(){}); else { LOADING = true; send("feed") } }
   else { d.classList.remove("armed"); d.style.opacity = 0 }
   setTimeout(function(){ v.classList.remove("spring") }, 600)
   return go
@@ -1316,7 +1353,8 @@ function toTop(){
 STACK.push({ el: (function(){ var v = document.createElement("div"); v.className = "view root"; v.innerHTML = '<div class="ld"></div>'; $("views").appendChild(v); return v })(), label: "Flöde" })
 SECV.bsky = STACK[0].el
 ;(function(){ var c = swrGet("feed"); if (c && c.posts && c.posts.length){ c.__cached = true; c.more = false; show(c) } })()
-setTimeout(function(){ secEl("fotboll"); secEl("explore") }, 1200)
+// Sidorna byggs när appen är i ro, så att starten inte hackar
+;(window.requestIdleCallback || function(f){ setTimeout(f, 1800) })(function(){ secEl("fotboll"); setTimeout(function(){ secEl("explore") }, 400) }, { timeout: 3000 })
 </script>
 
 <div id="login"><form id="lform" autocomplete="on">
