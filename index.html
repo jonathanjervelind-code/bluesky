@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797199898634"
+  var V = "1797200257102"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -145,7 +145,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .who{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
 .tag{font-size:15px;line-height:22px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;flex:none;display:flex;align-items:center;gap:6px}
 .tag .rp{width:15px;height:15px;flex:none}
-.q.ctx{text-align:left;margin-bottom:-2px}
+.q.ctx{text-align:left;margin-bottom:12px}
 .q.ctx .t1{-webkit-line-clamp:3;color:var(--sub)}
 .av{width:32px;height:32px;border-radius:50%;background:var(--av) center/cover no-repeat;flex:none}
 .big .av{width:44px;height:44px}
@@ -199,9 +199,13 @@ body{transition:opacity .45s var(--ease)}
 /* Typografi: allt i Newsreader, en storlek. Hierarkin skapas med färg. */
 .p:not(.fb),.prof,.view .sec,#rin .sec,.caught,.empty,.opt,.toast{font-family:"Newsreader",ui-serif,"New York",Georgia,serif}
 .p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rc,.p:not(.fb) .tag,.q .t1,.q .t2,.card .t1,.card .t2,.view .sec,#rin .sec,.caught,.empty,.prof .n,.prof .h,.prof .b,.prof .s{font-size:17px;line-height:1.35}
-.p:not(.big):not(.fb) .who{gap:8px;align-items:baseline;min-width:0}
-.p:not(.big):not(.fb) .who .n{flex:none;max-width:70%}
-.p:not(.big):not(.fb) .txt{margin-top:6px}
+.p:not(.fb) .who{gap:8px;align-items:baseline;min-width:0}
+.p:not(.fb) .who .n{flex:none;max-width:70%}
+.p:not(.fb) .txt{margin-top:0}
+/* Namn 70 % vitt, tid och metadata 50 % */
+:root{--name:rgba(245,245,243,.7)}
+@media (prefers-color-scheme: light){:root{--name:rgba(12,12,12,.7)}}
+.p:not(.fb) .who .n,.q .t2 .qn{color:var(--name)}
 .p:not(.big):not(.fb) .rc{margin-top:8px}
 .mrow .mlv{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub);margin-bottom:4px}
 .mrow .mlv .live{margin:0}
@@ -309,7 +313,7 @@ function embedH(e){
   }
   if (e.link) h += '<button class="card" data-open="' + escH(e.link.url) + '">' + (e.link.thumb ? '<div class="ct"' + bg(e.link.thumb) + '></div>' : '') +
     '<div class="cx"><div class="t1">' + escH(e.link.title) + '</div><div class="t2">' + escH(e.link.host) + '</div></div></button>'
-  if (e.quote) h += '<button class="q" data-post="' + escH(e.quote.uri) + '"><div class="t2">' + escH(e.quote.name) + '</div><div class="t1">' + escH(e.quote.text) + '</div></button>'
+  if (e.quote) h += '<button class="q" data-post="' + escH(e.quote.uri) + '"><div class="t2"><span class="qn">' + escH(e.quote.name) + '</span>' + (e.quote.time ? ' <span>' + escH(e.quote.time) + '</span>' : '') + '</div><div class="t1">' + escH(e.quote.text) + '</div></button>'
   return h
 }
 function postH(p, big){
@@ -318,12 +322,10 @@ function postH(p, big){
   // Delat: en liten ikon och vem som delade. Svar: själva inlägget det svarar på, kort, ovanför.
   var tag = p.repost ? '<svg class="rp" viewBox="0 0 16 16"><path d="M3 6.5V5.2C3 4.5 3.5 4 4.2 4H12l-2-2M13 9.5v1.3c0 .7-.5 1.2-1.2 1.2H4l2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>' + escH(p.repost) : ""
   return '<div class="p' + (big ? ' big' : '') + '" data-uri="' + escH(p.uri) + '"><div class="row">' +
-    (big ? '<button class="who" data-profile="' + escH(p.did) + '"><span class="av"' + bg(p.avatar) + '></span><span style="min-width:0">' +
-    '<div class="n">' + escH(p.name) + '</div><div class="h">@' + escH(p.handle) + '</div></span></button>'
-    // I listan: namn och tid på samma rad, ingen bild
-    : '<button class="who" data-profile="' + escH(p.did) + '"><span class="n">' + escH(p.name) + '</span><span class="h">' + escH(p.time) + '</span></button>') +
+    // Namn och tid (i ett öppnat inlägg: användarnamnet) på samma rad, ingen bild
+    '<button class="who" data-profile="' + escH(p.did) + '"><span class="n">' + escH(p.name) + '</span><span class="h">' + (big ? '@' + escH(p.handle) : escH(p.time)) + '</span></button>' +
     (tag ? '<span class="tag">' + tag + '</span>' : '') + '</div>' +
-    (p.parent && !big ? '<button class="q ctx" data-post="' + escH(p.parent.uri) + '"><div class="t2">' + escH(p.parent.name) + '</div><div class="t1">' + escH(p.parent.text) + '</div></button>' : '') +
+    (p.parent && !big ? '<button class="q ctx" data-post="' + escH(p.parent.uri) + '"><div class="t2"><span class="qn">' + escH(p.parent.name) + '</span>' + (p.parent.time ? ' <span>' + escH(p.parent.time) + '</span>' : '') + '</div><div class="t1">' + escH(p.parent.text) + '</div></button>' : '') +
     '<div class="txt">' + txtH(p) + '</div>' + embedH(p.embed) +
     (big ? '<div class="rc">' + escH(p.full) + '</div>' : p.replies ? '<div class="rc">' + p.replies + (p.replies === 1 ? ' svar' : ' svar') + '</div>' : '') + '</div>'
 }
@@ -1524,7 +1526,7 @@ function nm(a) {
 }
 function quoteOf(r) {
   if (!r || !r.author || !r.value) return null
-  return { uri: r.uri, name: nm(r.author), handle: r.author.handle, text: r.value.text || "" }
+  return { uri: r.uri, name: nm(r.author), handle: r.author.handle, text: r.value.text || "", time: ago(r.indexedAt || r.value.createdAt) }
 }
 
 // Bryt upp texten i bitar så länkar och @namn går att trycka på.
@@ -1570,7 +1572,7 @@ function feedItem(it) {
   const extra = {}
   if (it.reason && it.reason.$type && it.reason.$type.includes("reasonRepost")) extra.repost = nm(it.reason.by)
   const par = it.reply && it.reply.parent
-  if (par && par.author) extra.parent = { uri: par.uri, name: nm(par.author), text: ((par.record && par.record.text) || "").slice(0, 280) }
+  if (par && par.author) extra.parent = { uri: par.uri, name: nm(par.author), time: ago(par.indexedAt || (par.record && par.record.createdAt)), text: ((par.record && par.record.text) || "").slice(0, 280) }
   return postOf(it.post, extra)
 }
 
