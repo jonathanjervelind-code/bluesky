@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1797198290323"
+  var V = "1797198512747"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -255,7 +255,7 @@ body.reading .view.root{visibility:hidden}
 <div id="views"></div>
 <div id="wheel"><span id="one"></span><div id="knob"><i id="led"></i></div></div>
 <div class="sheet" id="sheet"><div class="panel"><div class="grab"></div>
-  <button class="opt" data-o="save">Spara</button><button class="opt" data-o="share">Dela</button>
+  <button class="opt" data-o="save">Spara</button><button class="opt" data-o="share">Dela</button><button class="opt" data-o="hide">Dölj sådana här</button>
 </div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -910,6 +910,8 @@ function openMatch(m){
 }
 function show(d){
   if (d.toast) toast(d.toast)
+  // Dolt: inlägget försvinner direkt där det syns
+  if (d.hide) document.querySelectorAll('.p[data-uri="' + d.hide.replace(/"/g, "") + '"]').forEach(function(el){ el.remove() })
   if (d.view === "explore"){ drawExplore(d); return }
   if (!d.view){ LOADING = false; return }
   if ((d.view === "post" || d.view === "profile") && !d.more && SKIP > 0){ SKIP--; LOADING = false; return }
@@ -1528,7 +1530,44 @@ function paywalled(p) {
   if (r.embed && r.embed.media && r.embed.media.external) out.push(r.embed.media.external.uri || "")
   ;(r.facets || []).forEach((f) => (f.features || []).forEach((x) => { if (x.uri) out.push(x.uri) }))
   const h = out.join(" ").toLowerCase()
-  return PAYWALL.some((d) => h.includes(d))
+  return PAYWALL.some((d) => h.includes(d)) || promo(p) || hiddenLike(p)
+}
+// Egenreklam: en hashtag tillsammans med en uppmaning
+function tagsOf(p) {
+  const r = (p && p.record) || {}, t = []
+  ;(r.facets || []).forEach((f) => (f.features || []).forEach((x) => { if (x.tag) t.push(x.tag.toLowerCase()) }))
+  ;((r.text || "").match(/#[\p{L}\p{N}_]+/gu) || []).forEach((x) => t.push(x.slice(1).toLowerCase()))
+  return [...new Set(t)]
+}
+function promo(p) {
+  const tx = ((p.record && p.record.text) || "").toLowerCase()
+  return tagsOf(p).length > 0 && (/\b(send|join|listen)\b/.test(tx) || tx.includes("use the hashtag"))
+}
+// Dölj sådana här: hashtaggar, länkens adress eller inläggets tydligaste ord sparas.
+// Ett nytt inlägg döljs om det har samma hashtagg, samma adress eller minst tre av orden.
+const STOP = new Set("about after again their there these those which while would could should being other where every first never still today right think great really"
+  .split(" "))
+function wordsOf(p) {
+  const tx = ((p && p.record && p.record.text) || "").toLowerCase().replace(/https?:\/\/\S+|[@#]\S+/g, " ")
+  return [...new Set(tx.match(/\p{L}{5,}/gu) || [])].filter((w) => !STOP.has(w))
+}
+function domOf(p) {
+  const e = (p && p.embed) || {}, ext = e.external || (e.media && e.media.external)
+  try { return ext && ext.uri ? ext.uri.split("/")[2].replace(/^www\./, "").toLowerCase() : "" } catch (er) { return "" }
+}
+function hiddenList() { try { return JSON.parse(Keychain.get("hidden") || "[]") } catch (e) { return [] } }
+function hiddenLike(p) {
+  const L = hiddenList(); if (!L.length) return false
+  const tg = tagsOf(p), dm = domOf(p), ws = wordsOf(p)
+  return L.some((h) => (h.tags || []).some((t) => tg.includes(t)) || (h.dom && h.dom === dm) ||
+    ((h.words || []).length >= 3 && h.words.filter((w) => ws.includes(w)).length >= 3))
+}
+function hidePost(uri) {
+  const p = POSTS[uri]; if (!p) return { toast: "Hittar inte inlägget" }
+  const tags = tagsOf(p), dom = domOf(p) === "bsky.app" ? "" : domOf(p)
+  const words = tags.length || dom ? [] : wordsOf(p).sort((a, b) => b.length - a.length).slice(0, 5)
+  const L = hiddenList(); L.unshift({ tags, dom, words }); Keychain.set("hidden", JSON.stringify(L.slice(0, 200)))
+  return { toast: "Döljs framöver", hide: uri }
 }
 
 function matches(it) {
@@ -1669,6 +1708,7 @@ async function run(a) {
   if (a.startsWith("profile:")) return await profileView(a.slice(8), false)
   if (a.startsWith("pmore:")) return await profileView(a.slice(6), true)
   if (a.startsWith("save:")) return { toast: await savePost(a.slice(5)) }
+  if (a.startsWith("hide:")) return hidePost(a.slice(5))
   if (a.startsWith("share:")) { await sharePost(a.slice(6)); return {} }
   if (a.startsWith("open:")) {
     // Öppnas inne i appen. Stäng med Klar så är du tillbaka i flödet.
