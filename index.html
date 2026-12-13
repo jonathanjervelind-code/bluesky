@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797198947420"
+  var V = "1797199511636"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -190,6 +190,15 @@ body{transition:opacity .45s var(--ease)}
 /* Små knappar svarar på tryck, som i Remind me */
 .who .av,.back,.opt,.card,.q,.mrow{transition:transform .14s var(--ease),opacity .14s var(--ease)}
 .who:active .av{transform:scale(.94)}
+/* Typografi: allt i New York, en storlek. Hierarkin skapas med färg. */
+.p:not(.fb),.prof,.view .sec,#rin .sec,.caught,.empty,.opt,.toast{font-family:ui-serif,"New York",Charter,Georgia,serif}
+.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rc,.p:not(.fb) .tag,.q .t1,.q .t2,.card .t1,.card .t2,.view .sec,#rin .sec,.caught,.empty,.prof .n,.prof .h,.prof .b,.prof .s{font-size:17px;line-height:1.35}
+.p:not(.big):not(.fb) .who{gap:8px;align-items:baseline;min-width:0}
+.p:not(.big):not(.fb) .who .n{flex:none;max-width:70%}
+.p:not(.big):not(.fb) .txt{margin-top:6px}
+.p:not(.big):not(.fb) .rc{margin-top:8px}
+.mrow .mlv{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub);margin-bottom:4px}
+.mrow .mlv .live{margin:0}
 .back:active{transform:scale(.9)}
 .opt:active{opacity:.5}
 .card:active,.q:active{transform:scale(.98)}
@@ -303,8 +312,10 @@ function postH(p, big){
   // Delat: en liten ikon och vem som delade. Svar: själva inlägget det svarar på, kort, ovanför.
   var tag = p.repost ? '<svg class="rp" viewBox="0 0 16 16"><path d="M3 6.5V5.2C3 4.5 3.5 4 4.2 4H12l-2-2M13 9.5v1.3c0 .7-.5 1.2-1.2 1.2H4l2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>' + escH(p.repost) : ""
   return '<div class="p' + (big ? ' big' : '') + '" data-uri="' + escH(p.uri) + '"><div class="row">' +
-    '<button class="who" data-profile="' + escH(p.did) + '"><span class="av"' + bg(p.avatar) + '></span><span style="min-width:0">' +
-    '<div class="n">' + escH(p.name) + '</div><div class="h">' + (big ? '@' + escH(p.handle) : escH(p.time)) + '</div></span></button>' +
+    (big ? '<button class="who" data-profile="' + escH(p.did) + '"><span class="av"' + bg(p.avatar) + '></span><span style="min-width:0">' +
+    '<div class="n">' + escH(p.name) + '</div><div class="h">@' + escH(p.handle) + '</div></span></button>'
+    // I listan: namn och tid på samma rad, ingen bild
+    : '<button class="who" data-profile="' + escH(p.did) + '"><span class="n">' + escH(p.name) + '</span><span class="h">' + escH(p.time) + '</span></button>') +
     (tag ? '<span class="tag">' + tag + '</span>' : '') + '</div>' +
     (p.parent && !big ? '<button class="q ctx" data-post="' + escH(p.parent.uri) + '"><div class="t2">' + escH(p.parent.name) + '</div><div class="t1">' + escH(p.parent.text) + '</div></button>' : '') +
     '<div class="txt">' + txtH(p) + '</div>' + embedH(p.embed) +
@@ -733,8 +744,9 @@ setTimeout(checkNotes, 3000); setInterval(checkNotes, 60000)
 function rowH(m, i){
   var post = m.state === "post", hs = +m.h.score, as = +m.a.score
   var loH = post && hs < as, loA = post && as < hs, pre = m.state === "pre"
-  var when = m.state === "in" ? '<i class="live"></i>' + escH(minuteOf(m.st)) : pre ? (sameDay(m.t) ? "" : escH(tomorrow(m.t) ? "i morgon" : dateS(m.t)) + "<br>") + timeS(m.t) : escH(sameDay(m.t) ? "Slut" : dateS(m.t))
-  return '<span class="mrow"' + (i != null ? ' data-mi="' + i + '"' : "") + '><span class="mm">' + when + '</span><span class="tt">' +
+  // Spelade matcher behöver ingen status. Live: grön prick och minut ovanför. Kommande: tiden ovanför.
+  var when = m.state === "in" ? '<i class="live"></i>' + escH(minuteOf(m.st)) : pre ? escH(sameDay(m.t) ? "" : tomorrow(m.t) ? "i morgon " : dateS(m.t) + " ") + timeS(m.t) : ""
+  return '<span class="mrow"' + (i != null ? ' data-mi="' + i + '"' : "") + '><span class="tt">' + (when ? '<span class="mlv">' + when + '</span>' : "") +
     '<span class="tr' + (loH ? " lo" : "") + '"><span class="tn">' + crest(m.h.team) + escH(m.h.team.displayName) + '</span><span>' + (pre ? "" : escH(m.h.score)) + '</span></span>' +
     '<span class="tr' + (loA ? " lo" : "") + '"><span class="tn">' + crest(m.a.team) + escH(m.a.team.displayName) + '</span><span>' + (pre ? "" : escH(m.a.score)) + '</span></span></span></span>'
 }
