@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797201687814"
+  var V = "1797201829721"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -219,7 +219,7 @@ body{transition:opacity .45s var(--ease)}
 .mrow .tn .sc,.mrow .tn .tm,.mh .mt .s,.mh .mt .n,.p .rb>span{display:block;text-box:trim-both cap alphabetic}
 .mrow .tn .tm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mh .mt .n{flex:1}
-/* Inlägg: tid och svarsring uppe till höger */
+/* Inlägg: tiden alltid längst till höger, svarsringen till vänster om den */
 .p:not(.fb) .row{align-items:center;height:24px}
 .pd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none;align-self:center;transition:background .4s var(--ease)}
 .ri .rh{align-items:center;gap:8px}
@@ -370,7 +370,7 @@ function postH(p, big){
   // Delat: en egen grå rad ovanför. Namnet till vänster, tid och svarsring till höger.
   return '<div class="p' + (big ? ' big' : '') + '" data-uri="' + escH(p.uri) + '">' + (tag ? '<div class="tag">' + tag + '</div>' : '') + '<div class="row">' +
     '<button class="who" data-profile="' + escH(p.did) + '">' + dotH(p.avatar) + '<span class="n">' + escH(p.name) + '</span>' + (big ? '<span class="h">@' + escH(p.handle) + '</span>' : '') + '</button>' +
-    (big ? '' : '<span class="rt"><span class="h">' + escH(p.time) + '</span>' + (p.replies ? '<button class="rb" data-thr="' + escH(p.uri) + '"><span>' + p.replies + '</span></button>' : '') + '</span>') + '</div>' +
+    (big ? '' : '<span class="rt">' + (p.replies ? '<button class="rb" data-thr="' + escH(p.uri) + '"><span>' + p.replies + '</span></button>' : '') + '<span class="h">' + escH(p.time) + '</span></span>') + '</div>' +
     (p.parent && !big ? '<button class="q ctx" data-post="' + escH(p.parent.uri) + '"><div class="t2">' + dotH(p.parent.avatar) + '<span class="qn">' + escH(p.parent.name) + '</span>' + (p.parent.time ? '<span class="qt">' + escH(p.parent.time) + '</span>' : '') + '</div><div class="t1">' + escH(p.parent.text) + '</div></button>' : '') +
     '<div class="txt">' + txtH(p) + '</div>' + embedH(p.embed) +
     (big ? '<div class="rc">' + escH(p.full) + '</div>' : p.replies ? '<div class="acc"><div class="accin"></div></div>' : '') + '</div>'
