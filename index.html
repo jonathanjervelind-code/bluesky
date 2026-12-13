@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797200697973"
+  var V = "1797200819455"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -811,7 +811,7 @@ function rowH(m, i){
   var when = m.state === "in" ? '<i class="live"></i>' + escH(minuteOf(m.st)) : pre ? escH(sameDay(m.t) ? "" : tomorrow(m.t) ? "i morgon " : dateS(m.t) + " ") + timeS(m.t) : ""
   return '<span class="mrow"' + (i != null ? ' data-mi="' + i + '"' : "") + '><span class="tt">' + (when ? '<span class="mlv">' + when + '</span>' : "") +
     '<span class="tr' + (loH ? " lo" : "") + '"><span class="tn">' + crest(m.h.team) + '<span class="sc">' + (pre ? "" : escH(m.h.score)) + '</span><span class="tm">' + escH(m.h.team.displayName) + '</span></span></span>' +
-    '<span class="tr' + (loA ? " lo" : "") + '"><span class="tn">' + crest(m.a.team) + '<span class="sc">' + (pre ? "" : escH(m.a.score)) + '</span><span class="tm">' + escH(m.a.team.displayName) + '</span></span></span></span>'
+    '<span class="tr' + (loA ? " lo" : "") + '"><span class="tn">' + crest(m.a.team) + '<span class="sc">' + (pre ? "" : escH(m.a.score)) + '</span><span class="tm">' + escH(m.a.team.displayName) + '</span></span></span></span></span>'
 }
 var MBYID = {}
 // Länkar som skickar vidare till en annan app (t.ex. NYT) lämnar annars en tom webbruta kvar i appen.
