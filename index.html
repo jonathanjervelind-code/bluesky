@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1797195942324"
+  var V = "1797197333981"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -173,11 +173,18 @@ html,body{min-height:100vh;min-height:100lvh}
 .prof .b{font-family:ui-serif,"New York",Charter,Georgia,serif;font-size:17px;line-height:1.35;margin-top:12px;max-width:320px;white-space:pre-wrap}
 .prof .s{font-size:15px;color:var(--sub);margin-top:12px}
 .empty{font-size:15px;color:var(--sub);text-align:center;padding:40px 0}
-.p.hold{opacity:.6;transition:opacity .45s}
+.p.hold{opacity:.45;transition:opacity .5s linear}
+/* Samma rörelser som i Remind me: allt glider in mjukt, lite i taget */
+:root{--ease:cubic-bezier(.2,.7,.2,1)}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}}
+.in{animation:fadein .22s var(--ease) both}
+.ks.in{animation-duration:.25s}
+#rin .in{animation:none}
+@media (prefers-reduced-motion:reduce){.in{animation:none}}
 .sheet{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s}
 .sheet.open{opacity:1;pointer-events:auto}
-.panel{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:14px 14px 0 0;box-shadow:inset 0 1px 0 var(--edge);padding:8px 20px calc(env(safe-area-inset-bottom) + 24px);transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
-.sheet.open .panel{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.panel{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:14px 14px 0 0;box-shadow:inset 0 1px 0 var(--edge);padding:8px 20px calc(env(safe-area-inset-bottom) + 24px);transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.9,.25,1),visibility 0s .35s}
+.sheet.open .panel{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.2,.9,.25,1),visibility 0s}
 .grab{width:36px;height:4px;border-radius:2px;background:var(--grab);margin:4px auto 12px}
 .opt{display:block;width:100%;height:56px;font-size:17px;box-shadow:inset 0 -1px 0 var(--line)}
 .opt:last-child{box-shadow:none}
@@ -288,6 +295,17 @@ function postH(p, big){
 }
 
 function current(){ return STACK[STACK.length - 1] }
+// De första tolv sakerna glider in en efter en. Matchstatistiken kommer strax efter sin match.
+function stagger(v){
+  var k = 0
+  Array.prototype.forEach.call(v.querySelectorAll(".p, .sec, .prof, .caught, .empty"), function(el){
+    if (k >= 12) return
+    var d = k * 18; el.style.animationDelay = d + "ms"; el.classList.add("in")
+    Array.prototype.forEach.call(el.querySelectorAll(".ks"), function(x, j){ x.style.animationDelay = (d + 60 + j * 22) + "ms"; x.classList.add("in") })
+    k++
+  })
+}
+document.addEventListener("animationend", function(e){ var t = e.target; if (t.classList && t.classList.contains("in")){ t.classList.remove("in"); t.style.animationDelay = "" } })
 function txtH(p){
   if (!p.segs) return escH(p.text)
   return p.segs.map(function(g){
@@ -559,7 +577,7 @@ function setSection(sec){
   if (WB) render(); else ring()
 }
 // Fotboll: bara Premier League. Pågående matcher, Arsenal först, statistiken utfälld.
-// Spelas inget: förra omgången. Arsenal utfälld, resten bara resultat.
+// Spelas inget: förra omgången, alla matcher utfällda.
 var PL = null
 function ymd(t){ var d = new Date(t); return "" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") }
 function loadPL(){
@@ -576,7 +594,7 @@ function loadPL(){
       list = post.filter(function(m){ return last - m.t < 4 * DAY })
     }
     list.sort(function(a, b){ return (isArs(b) - isArs(a)) || (a.t - b.t) })
-    var open = list.filter(function(m){ return live.length || isArs(m) })
+    var open = list
     return Promise.all(open.map(function(m){ return plStats(m).catch(function(){ return null }) })).then(function(st){
       open.forEach(function(m, i){ if (st[i]) m.__s = st[i] })
       PL = { live: live.length > 0, list: list }
@@ -623,6 +641,7 @@ function drawFoot(keep){
   var v = secEl("fotboll"), y = v.scrollTop
   v.innerHTML = !PL ? LDH : PL.list.length ? '<div class="mv">' + PL.list.map(plH).join("") + '</div>' : '<div class="empty">Inga matcher</div>'
   v.scrollTop = keep ? y : 0
+  if (!keep) stagger(v)
   if (SECTION === "fotboll"){ if (!keep) CUR = 0; CUR = Math.min(CUR, Math.max(0, stops().length - 1)); if (WB) render(); else ring() }
 }
 // Pågående matcher uppdateras var 30:e sekund. Annars kollas det var femte minut om något börjat.
@@ -642,7 +661,7 @@ function drawExplore(d){
     h += '<div class="sec">' + escH(g.name) + '</div>'
     g.posts.forEach(function(p){ h += postH(p).replace('<div class="p"', '<div class="p" data-grp="' + escH(g.name) + '"') })
   })
-  v.innerHTML = h || '<div class="empty">Inget just nu</div>'; v.scrollTop = 0
+  v.innerHTML = h || '<div class="empty">Inget just nu</div>'; v.scrollTop = 0; stagger(v)
   if (SECTION === "explore"){ CUR = 0; if (WB) render(); else ring() }
 }
 // Notiser: en liten ruta glider ner när en intressant match snart börjar eller har börjat. Försvinner efter fem sekunder.
@@ -911,12 +930,12 @@ function show(d){
     d.posts.forEach(function(p, i){ if (i === d.seenAt && i > 0) h += '<div class="caught">Du är ikapp</div>'; h += postH(p) })
     if (!d.end) h += '<div class="ld more" data-more="feed"></div>'
     if (d.more){ var m = v.querySelector("[data-more]"); if (m) m.remove(); v.insertAdjacentHTML("beforeend", h) }
-    else { v.innerHTML = h || '<div class="empty">Inget i flödet</div>'; v.scrollTop = 0; if (SECTION === "bsky") CUR = 0 }
+    else { v.innerHTML = h || '<div class="empty">Inget i flödet</div>'; v.scrollTop = 0; stagger(v); if (SECTION === "bsky") CUR = 0 }
     if (SECTION === "bsky"){ if (WB && !d.more) render(); else ring() }
   } else if (d.view === "post"){
     var h = (d.parents || []).map(function(p){ return postH(p) }).join("") + postH(d.post, true)
     if (d.replies.length) h += '<div class="sec">Svar</div>' + d.replies.map(function(p){ return postH(p) }).join("")
-    v.innerHTML = h
+    v.innerHTML = h; stagger(v)
   } else if (d.view === "profile"){
     var h = ""
     if (!d.more && d.profile) h += '<div class="prof"><span class="av"' + bg(d.profile.avatar) + '></span><div class="n">' + escH(d.profile.name) + '</div>' +
@@ -925,7 +944,7 @@ function show(d){
     h += d.posts.map(function(p){ return postH(p) }).join("")
     if (!d.end) h += '<div class="ld more" data-more="profile:' + escH(d.actor) + '"></div>'
     if (d.more){ var m = v.querySelector("[data-more]"); if (m) m.remove(); v.insertAdjacentHTML("beforeend", h) }
-    else v.innerHTML = h
+    else { v.innerHTML = h; stagger(v) }
   }
   LOADING = false
 }
