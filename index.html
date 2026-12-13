@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797200257102"
+  var V = "1797200313924"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -273,6 +273,11 @@ body.reading .view.root{visibility:hidden}
 #lb.open{opacity:1;pointer-events:auto}
 #lbi{position:absolute;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:center/contain no-repeat}
 #topbtn{position:fixed;left:0;right:0;top:0;height:max(20px,env(safe-area-inset-top));z-index:7}
+/* En typografi i hela appen: Newsreader, en storlek, en radhöjd. Hierarkin skapas bara med färg:
+   text 100 %, namn 70 %, tid och metadata 50 %. Gäller Fotboll, Bluesky, Explorer och alla undersidor. */
+html,body,button,input,textarea,select,#login input,#login button,#login .lt,#login .lm{font-family:"Newsreader",ui-serif,"New York",Georgia,serif !important}
+body *{font-size:17px !important;line-height:1.35 !important}
+.mv,.p.fb,#note{font-variant-numeric:tabular-nums lining-nums}
 </style></head>
 <body>
 <div class="top"><div class="bar"><button class="back" id="back" aria-label="Tillbaka"></button><span class="l" id="barl"></span></div></div>
