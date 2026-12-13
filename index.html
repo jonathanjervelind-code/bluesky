@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797200313924"
+  var V = "1797200697973"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -209,6 +209,38 @@ body{transition:opacity .45s var(--ease)}
 .p:not(.big):not(.fb) .rc{margin-top:8px}
 .mrow .mlv{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub);margin-bottom:4px}
 .mrow .mlv .live{margin:0}
+/* Resultatet direkt efter emblemet, i en smal spalt så att lagnamnen linjerar */
+.mrow .sc,.mh .mt .s{flex:none;min-width:1.1em;text-align:right}
+/* Samma emblem i listan och på matchsidan */
+.mrow .tn .cr,.mh .cr{width:24px;height:24px}
+.mrow .tn{gap:12px}
+/* Siffror och namn centreras på versalhöjden, inte på radhöjden, så de ligger mitt för emblem och ring */
+.mrow .tn .sc,.mrow .tn .tm,.mh .mt .s,.mh .mt .n,.p .rb>span{display:block;text-box:trim-both cap alphabetic}
+.mrow .tn .tm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mh .mt .n{flex:1}
+/* Inlägg: tid och svarsring uppe till höger */
+.p:not(.fb) .row{align-items:center}
+.rt{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none;padding-left:12px}
+.rt .h{color:var(--sub)}
+.p .rb{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 8px;box-sizing:border-box;border-radius:14px;box-shadow:inset 0 0 0 1px var(--edge);color:var(--name);text-align:center;line-height:1 !important;font-variant-numeric:lining-nums tabular-nums;transition:background .25s var(--ease),color .25s var(--ease),box-shadow .25s var(--ease)}
+.p .rb.on{background:var(--fg);color:var(--bg);box-shadow:inset 0 0 0 1px var(--fg)}
+.p > .tag{display:flex;align-items:center;gap:6px;color:var(--sub);max-width:none;margin-bottom:4px}
+/* Svar och citat: ett streck till vänster i stället för en ruta */
+.q{padding:0 0 0 14px;border-radius:0;box-shadow:inset 1px 0 0 var(--edge)}
+.q .t2 .qn+span{color:var(--sub)}
+.q .t1{margin-top:0}
+/* Dragspelet, samma rörelse som i Remind me */
+.acc{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.acc.open{grid-template-rows:1fr}
+.accin{overflow:hidden;min-height:0}
+.rep{margin-top:12px;padding-left:14px;box-shadow:inset 1px 0 0 var(--edge);display:flex;flex-direction:column;gap:12px}
+.ri{display:block;width:100%;text-align:left;opacity:0;transform:translateY(4px);transition:opacity .25s var(--ease),transform .25s var(--ease);transition-delay:calc(var(--i,0) * 22ms + 60ms)}
+.acc.open .ri{opacity:1;transform:none}
+.ri .rh{display:flex;align-items:baseline}
+.ri .rh .n{color:var(--name)}
+.ri .rh .h{margin-left:auto;padding-left:12px;color:var(--sub)}
+.ri .txt{margin-top:0}
+.ri.all{color:var(--sub)}
 .back:active{transform:scale(.9)}
 .opt:active{opacity:.5}
 .card:active,.q:active{transform:scale(.98)}
@@ -326,13 +358,31 @@ function postH(p, big){
   PD[p.uri] = p; AU[p.did] = { name: p.name, handle: p.handle, avatar: p.avatar }
   // Delat: en liten ikon och vem som delade. Svar: själva inlägget det svarar på, kort, ovanför.
   var tag = p.repost ? '<svg class="rp" viewBox="0 0 16 16"><path d="M3 6.5V5.2C3 4.5 3.5 4 4.2 4H12l-2-2M13 9.5v1.3c0 .7-.5 1.2-1.2 1.2H4l2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>' + escH(p.repost) : ""
-  return '<div class="p' + (big ? ' big' : '') + '" data-uri="' + escH(p.uri) + '"><div class="row">' +
-    // Namn och tid (i ett öppnat inlägg: användarnamnet) på samma rad, ingen bild
-    '<button class="who" data-profile="' + escH(p.did) + '"><span class="n">' + escH(p.name) + '</span><span class="h">' + (big ? '@' + escH(p.handle) : escH(p.time)) + '</span></button>' +
-    (tag ? '<span class="tag">' + tag + '</span>' : '') + '</div>' +
+  // Delat: en egen grå rad ovanför. Namnet till vänster, tid och svarsring till höger.
+  return '<div class="p' + (big ? ' big' : '') + '" data-uri="' + escH(p.uri) + '">' + (tag ? '<div class="tag">' + tag + '</div>' : '') + '<div class="row">' +
+    '<button class="who" data-profile="' + escH(p.did) + '"><span class="n">' + escH(p.name) + '</span>' + (big ? '<span class="h">@' + escH(p.handle) + '</span>' : '') + '</button>' +
+    (big ? '' : '<span class="rt"><span class="h">' + escH(p.time) + '</span>' + (p.replies ? '<button class="rb" data-thr="' + escH(p.uri) + '"><span>' + p.replies + '</span></button>' : '') + '</span>') + '</div>' +
     (p.parent && !big ? '<button class="q ctx" data-post="' + escH(p.parent.uri) + '"><div class="t2"><span class="qn">' + escH(p.parent.name) + '</span>' + (p.parent.time ? ' <span>' + escH(p.parent.time) + '</span>' : '') + '</div><div class="t1">' + escH(p.parent.text) + '</div></button>' : '') +
     '<div class="txt">' + txtH(p) + '</div>' + embedH(p.embed) +
-    (big ? '<div class="rc">' + escH(p.full) + '</div>' : p.replies ? '<div class="rc">' + p.replies + (p.replies === 1 ? ' svar' : ' svar') + '</div>' : '') + '</div>'
+    (big ? '<div class="rc">' + escH(p.full) + '</div>' : p.replies ? '<div class="acc"><div class="accin"></div></div>' : '') + '</div>'
+}
+// Svaren fälls ut under inlägget som ett dragspel: de du följer först, sedan de mest gillade
+function toggleThr(el){
+  var acc = el.querySelector(".acc"), rb = el.querySelector(".rb"); if (!acc) return false
+  if (acc.classList.contains("open")){ acc.classList.remove("open"); if (rb) rb.classList.remove("on"); return true }
+  if (rb) rb.classList.add("on")
+  if (acc.dataset.ok){ acc.classList.add("open"); return true }
+  send("thr:" + el.dataset.uri); return true
+}
+function fillThread(d){
+  var h = '<div class="rep">' + d.replies.map(function(r, i){
+    PD[r.uri] = r; AU[r.did] = { name: r.name, handle: r.handle, avatar: r.avatar }
+    return '<div class="ri" data-post="' + escH(r.uri) + '" style="--i:' + i + '"><div class="rh"><span class="n">' + escH(r.name) + '</span><span class="h">' + escH(r.time) + '</span></div><div class="txt">' + txtH(r) + '</div></div>'
+  }).join("") + '<button class="ri all" data-post="' + escH(d.uri) + '" style="--i:' + d.replies.length + '">Alla ' + d.total + ' svar</button></div>'
+  document.querySelectorAll('.p[data-uri="' + d.uri.replace(/"/g, "") + '"] .acc').forEach(function(acc){
+    acc.firstChild.innerHTML = h; acc.dataset.ok = "1"; acc.offsetWidth
+    if (acc.parentNode.querySelector(".rb.on")) acc.classList.add("open")
+  })
 }
 
 function current(){ return STACK[STACK.length - 1] }
@@ -760,8 +810,8 @@ function rowH(m, i){
   // Spelade matcher behöver ingen status. Live: grön prick och minut ovanför. Kommande: tiden ovanför.
   var when = m.state === "in" ? '<i class="live"></i>' + escH(minuteOf(m.st)) : pre ? escH(sameDay(m.t) ? "" : tomorrow(m.t) ? "i morgon " : dateS(m.t) + " ") + timeS(m.t) : ""
   return '<span class="mrow"' + (i != null ? ' data-mi="' + i + '"' : "") + '><span class="tt">' + (when ? '<span class="mlv">' + when + '</span>' : "") +
-    '<span class="tr' + (loH ? " lo" : "") + '"><span class="tn">' + crest(m.h.team) + escH(m.h.team.displayName) + '</span><span>' + (pre ? "" : escH(m.h.score)) + '</span></span>' +
-    '<span class="tr' + (loA ? " lo" : "") + '"><span class="tn">' + crest(m.a.team) + escH(m.a.team.displayName) + '</span><span>' + (pre ? "" : escH(m.a.score)) + '</span></span></span></span>'
+    '<span class="tr' + (loH ? " lo" : "") + '"><span class="tn">' + crest(m.h.team) + '<span class="sc">' + (pre ? "" : escH(m.h.score)) + '</span><span class="tm">' + escH(m.h.team.displayName) + '</span></span></span>' +
+    '<span class="tr' + (loA ? " lo" : "") + '"><span class="tn">' + crest(m.a.team) + '<span class="sc">' + (pre ? "" : escH(m.a.score)) + '</span><span class="tm">' + escH(m.a.team.displayName) + '</span></span></span></span>'
 }
 var MBYID = {}
 // Länkar som skickar vidare till en annan app (t.ex. NYT) lämnar annars en tom webbruta kvar i appen.
@@ -844,7 +894,7 @@ function matchH(sum){
   function st(n){ var x = statOf(sum, n, 0), y = statOf(sum, n, 1); return sw ? [y, x] : [x, y] }
   var sht = st("totalShots"), son = st("shotsOnTarget"), pos = st("possessionPct")
   var pre = tm.st.type.state === "pre", hs = +tm.h.score, as = +tm.a.score, post = tm.st.type.state === "post"
-  function trow(c, sc, lo){ return '<div class="mt' + (lo ? " lo" : "") + '">' + crest(c.team) + '<span class="n">' + escH(c.team.displayName) + '</span><span class="s">' + (pre ? "" : escH(sc)) + '</span></div>' }
+  function trow(c, sc, lo){ return '<div class="mt' + (lo ? " lo" : "") + '">' + crest(c.team) + '<span class="s">' + (pre ? "" : escH(sc)) + '</span><span class="n">' + escH(c.team.displayName) + '</span></div>' }
   var h = '<div class="mh"><div class="ms">' + (live ? '<i class="live"></i>' : "") + escH(pre ? (sameDay(sum.__t) ? "I dag " : dateS(sum.__t) + " ") + timeS(sum.__t || Date.now()) : minuteOf(tm.st)) + '</div>' +
     trow(tm.h, tm.h.score, post && hs < as) + trow(tm.a, tm.a.score, post && as < hs) + '</div>'
   if (pre) return h
@@ -971,6 +1021,7 @@ function show(d){
   // Dolt: inlägget försvinner direkt där det syns
   if (d.hide) document.querySelectorAll('.p[data-uri="' + d.hide.replace(/"/g, "") + '"]').forEach(function(el){ el.remove() })
   if (d.view === "explore"){ drawExplore(d); return }
+  if (d.view === "thread"){ fillThread(d); return }
   if (!d.view){ LOADING = false; return }
   if ((d.view === "post" || d.view === "profile") && !d.more && SKIP > 0){ SKIP--; LOADING = false; return }
   var v = current().el
@@ -1068,7 +1119,7 @@ document.addEventListener("click", function(e){
   }
   if ((b = e.target.closest("[data-profile]"))){ openProfile(b.dataset.profile); return }
   if ((b = e.target.closest("[data-post]"))){ openPost(b.dataset.post); return }
-  if ((b = e.target.closest(".p")) && !b.classList.contains("big")){ openPost(b.dataset.uri); return }
+  if ((b = e.target.closest(".p")) && !b.classList.contains("big")){ if (!b.classList.contains("fb") && toggleThr(b)) return; openPost(b.dataset.uri); return }
 })
 
 // ----- Klick som på en gammal iPod -----
@@ -1503,9 +1554,9 @@ const POSTS = {}
 function ago(iso) {
   const s = (Date.now() - new Date(iso)) / 1000
   if (s < 60) return "nu"
-  if (s < 3600) return Math.floor(s / 60) + " min"
-  if (s < 86400) return Math.floor(s / 3600) + " tim"
-  if (s < 7 * 86400) return Math.floor(s / 86400) + " d"
+  if (s < 3600) return Math.floor(s / 60) + "m"
+  if (s < 86400) return Math.floor(s / 3600) + "h"
+  if (s < 7 * 86400) return Math.floor(s / 86400) + "d"
   return new Date(iso).toLocaleDateString("sv-SE", { day: "numeric", month: "short" })
 }
 
@@ -1786,6 +1837,15 @@ async function run(a) {
   if (a.startsWith("pmore:")) return await profileView(a.slice(6), true)
   if (a.startsWith("save:")) return { toast: await savePost(a.slice(5)) }
   if (a.startsWith("hide:")) return hidePost(a.slice(5))
+  if (a.startsWith("thr:")) {
+    const uri = a.slice(4)
+    const j = await api("app.bsky.feed.getPostThread", { uri, depth: 1, parentHeight: 0 })
+    const t = j.thread || {}
+    const reps = (t.replies || []).map((r) => r.post).filter((p) => p && p.author && !paywalled(p))
+    const fol = (p) => (p.author.viewer && p.author.viewer.following ? 1 : 0)
+    reps.sort((x, y) => fol(y) - fol(x) || (y.likeCount || 0) - (x.likeCount || 0))
+    return { view: "thread", uri, total: (t.post && t.post.replyCount) || reps.length, replies: reps.slice(0, 3).map((p) => postOf(p)).filter(Boolean) }
+  }
   if (a.startsWith("share:")) { await sharePost(a.slice(6)); return {} }
   if (a.startsWith("open:")) {
     // Öppnas inne i appen. Stäng med Klar så är du tillbaka i flödet.
