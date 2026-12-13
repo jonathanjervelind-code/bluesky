@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1797195249020"
+  var V = "1797195942324"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -523,12 +523,12 @@ function minuteOf(st){
 function abbr(c){ return (c.team && (c.team.abbreviation || c.team.shortDisplayName)) || "" }
 function isArs(m){ return m.h.team.id === "359" || m.a.team.id === "359" }
 // Raden överst i flödet finns alltid: pågående match om någon spelas, annars Arsenals nästa
-// Tre delar: Bluesky, Fotboll, Explorer. Samma lista och samma hjul i alla tre.
+// Tre delar: Fotboll till vänster, Bluesky i mitten, Explorer till höger. Samma lista och samma hjul i alla tre.
 var SECTION = "bsky", LDH = '<div class="ld"></div>'
 // Ingen rubrik: man sveper mellan delarna
 function secH(){ return "" }
 // Varje del har en egen sida som ligger kvar, så bytet är omedelbart och scrollen sparas
-var SECV = {}, CURS = {}, ORDER = ["bsky", "fotboll", "explore"]
+var SECV = {}, CURS = {}, ORDER = ["fotboll", "bsky", "explore"]
 function hasMoved(sec){ var v = SECV[sec]; return !!v && (v.scrollTop > 10 || (SECTION === sec && WB && CUR > 0)) }
 // Senast hämtade läget sparas i telefonen och visas direkt nästa gång. Nytt hämtas i bakgrunden.
 function swrGet(k){ try { var x = localStorage.getItem("swr:" + k); return x ? JSON.parse(x) : null } catch (e) { return null } }
@@ -564,8 +564,10 @@ var PL = null
 function ymd(t){ var d = new Date(t); return "" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") }
 function loadPL(){
   var now = Date.now()
-  return jget(ESPN + "eng.1/scoreboard?limit=100&dates=" + ymd(now - 12 * DAY) + "-" + ymd(now + DAY)).then(function(j){
-    var all = (j.events || []).map(function(e){ return ev2m(e, "eng.1") })
+  // ESPN tar bara en dag i taget: hämta de senaste åtta dagarna samtidigt
+  var days = []; for (var i = 0; i < 8; i++) days.push(ymd(now - i * DAY))
+  return Promise.all(days.map(function(d){ return jget(ESPN + "eng.1/scoreboard?dates=" + d).catch(function(){ return {} }) })).then(function(r){
+    var seen = {}, all = [].concat.apply([], r.map(function(j){ return j.events || [] })).filter(function(e){ if (seen[e.id]) return false; seen[e.id] = 1; return true }).map(function(e){ return ev2m(e, "eng.1") })
     var live = all.filter(function(m){ return m.state === "in" }), list
     if (live.length) list = live
     else {
@@ -1257,7 +1259,7 @@ function toTop(){
       if (dx > W * .35 || v > .45) popView()
       else { top.style.transform = ""; under.style.transform = ""; under.style.opacity = "" }
     } else {
-      // Svep mellan Bluesky, Fotboll och Explorer: glider ut åt ena hållet, nästa glider in från andra
+      // Svep mellan Fotboll, Bluesky och Explorer: glider ut åt ena hållet, nästa glider in från andra
       var dir = dx > 0 ? 1 : -1, nx = ORDER[ORDER.indexOf(SECTION) - dir], go = (Math.abs(dx) > W * .3 || Math.abs(v) > .4) && nx
       var EZ = "transform .34s cubic-bezier(.2,.8,.2,1)"
       if (top.id === "reader"){
