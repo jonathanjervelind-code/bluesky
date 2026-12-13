@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797201829721"
+  var V = "1797201937731"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -201,8 +201,8 @@ body{transition:opacity .45s var(--ease)}
 .p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rc,.p:not(.fb) .tag,.q .t1,.q .t2,.card .t1,.card .t2,.view .sec,#rin .sec,.caught,.empty,.prof .n,.prof .h,.prof .b,.prof .s{font-size:17px;line-height:1.35}
 .p:not(.fb) .who{gap:8px;align-items:center;min-width:0;flex:0 1 auto}
 .p:not(.fb) .who .n{flex:0 1 auto;max-width:none;min-width:0}
-.p:not(.fb) .txt{margin-top:10px}
-.pb{display:block;height:10px}
+.p:not(.fb) .txt{margin-top:8px}
+.pb{display:block;height:8px}
 /* Namn 70 % vitt, tid och metadata 50 % */
 :root{--name:rgba(245,245,243,.7)}
 @media (prefers-color-scheme: light){:root{--name:rgba(12,12,12,.7)}}
@@ -231,7 +231,7 @@ body{transition:opacity .45s var(--ease)}
 .p .rb.on{background:transparent;color:var(--name);box-shadow:inset 0 0 0 1px var(--edge)}
 .p > .tag{display:flex;align-items:center;gap:6px;color:var(--sub);max-width:none;margin-bottom:4px}
 /* Svar och citat: ett streck till vänster i stället för en ruta */
-.q{padding:0 0 0 14px;border-radius:0;box-shadow:inset 1px 0 0 var(--edge);margin-top:10px}
+.q{padding:0 0 0 14px;border-radius:0;box-shadow:inset 1px 0 0 var(--edge);margin-top:8px}
 .q .t2{display:flex;align-items:center;gap:8px;height:24px}
 .q .t2 .qn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .q .t2 .qt{margin-left:auto;padding-left:12px;color:var(--sub);flex:none}
