@@ -4,7 +4,7 @@
 // GitHub sparar sidan i upp till tio minuter. Den här raden frågar alltid efter senaste versionen
 // och laddar om direkt om det finns en nyare.
 (function(){
-  var V = "1797198654198"
+  var V = "1797198749962"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -1461,9 +1461,14 @@ function embedOf(e) {
   if (t.startsWith("app.bsky.embed.record")) return { quote: quoteOf(e.record) }
   return null
 }
+// Namn utan emojis. Blir inget kvar används användarnamnet.
+function nm(a) {
+  const n = (a.displayName || "").replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u{1F3FB}-\u{1F3FF}‍️⃣]/gu, "").replace(/\s+/g, " ").trim()
+  return n || a.handle
+}
 function quoteOf(r) {
   if (!r || !r.author || !r.value) return null
-  return { uri: r.uri, name: r.author.displayName || r.author.handle, handle: r.author.handle, text: r.value.text || "" }
+  return { uri: r.uri, name: nm(r.author), handle: r.author.handle, text: r.value.text || "" }
 }
 
 // Bryt upp texten i bitar så länkar och @namn går att trycka på.
@@ -1498,7 +1503,7 @@ function postOf(p, extra = {}) {
   POSTS[p.uri] = p
   const a = p.author
   return {
-    uri: p.uri, did: a.did, name: a.displayName || a.handle, handle: a.handle, avatar: a.avatar || "",
+    uri: p.uri, did: a.did, name: nm(a), handle: a.handle, avatar: a.avatar || "",
     text: (p.record && p.record.text) || "", time: ago(p.indexedAt || (p.record && p.record.createdAt)),
     full: new Date(p.indexedAt || p.record.createdAt).toLocaleString("sv-SE", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
     replies: p.replyCount || 0, embed: embedOf(p.embed), segs: segments(p.record), ...extra,
@@ -1507,9 +1512,9 @@ function postOf(p, extra = {}) {
 
 function feedItem(it) {
   const extra = {}
-  if (it.reason && it.reason.$type && it.reason.$type.includes("reasonRepost")) extra.repost = it.reason.by.displayName || it.reason.by.handle
+  if (it.reason && it.reason.$type && it.reason.$type.includes("reasonRepost")) extra.repost = nm(it.reason.by)
   const par = it.reply && it.reply.parent
-  if (par && par.author) extra.parent = { uri: par.uri, name: par.author.displayName || par.author.handle, text: ((par.record && par.record.text) || "").slice(0, 280) }
+  if (par && par.author) extra.parent = { uri: par.uri, name: nm(par.author), text: ((par.record && par.record.text) || "").slice(0, 280) }
   return postOf(it.post, extra)
 }
 
@@ -1615,7 +1620,7 @@ async function profileView(actor, more) {
   PCURSOR[actor] = f.cursor || null
   const posts = (f.feed || []).map(feedItem).filter(Boolean)
   const p = prof && {
-    did: prof.did, name: prof.displayName || prof.handle, handle: prof.handle, avatar: prof.avatar || "",
+    did: prof.did, name: nm(prof), handle: prof.handle, avatar: prof.avatar || "",
     bio: prof.description || "", follows: prof.followsCount || 0, followers: prof.followersCount || 0,
   }
   return { view: "profile", actor, more: !!more, profile: p, posts, end: !PCURSOR[actor] }
