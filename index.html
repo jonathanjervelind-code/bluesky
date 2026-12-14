@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797278753685"
+  var V = "1797278877467"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -248,7 +248,7 @@ body{transition:opacity .45s var(--ease)}
 .q .t2{display:flex;align-items:center;gap:8px;height:24px}
 .q .t2 .qn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .q .t2 .qt{margin-left:auto;padding-left:12px;color:var(--sub);flex:none}
-.q .t1{margin-top:0}
+.q .t1{margin-top:8px}
 .q.full .t1{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap}
 /* Dragspelet, samma rörelse som i Remind me */
 .acc{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
