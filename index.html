@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797202196946"
+  var V = "1797278637131"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -1826,12 +1826,18 @@ function groupConvos(items) {
   return out
 }
 
+// Den som delar sitt eget inlägg igen, utan att lägga till något, visas inte
+function selfRepost(it) {
+  const r = it.reason
+  return !!(r && r.$type && r.$type.includes("reasonRepost") && r.by && it.post && it.post.author && r.by.did === it.post.author.did)
+}
+
 async function feedView(more) {
   let items = [], pages = 0
   do {
     const j = await api("app.bsky.feed.getTimeline", { limit: 50, cursor: more || pages ? CURSOR : null })
     CURSOR = j.cursor || null
-    items = items.concat((MODE === "all" ? (j.feed || []) : (j.feed || []).filter(matches)).filter((it) => !paywalled(it.post)))
+    items = items.concat((MODE === "all" ? (j.feed || []) : (j.feed || []).filter(matches)).filter((it) => !paywalled(it.post) && !selfRepost(it)))
     pages++
   } while (MODE !== "all" && items.length < 10 && CURSOR && pages < 8)
   const posts = groupConvos(items)
