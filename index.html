@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797279098051"
+  var V = "1797279272951"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -577,7 +577,8 @@ function setTop(){ var on = STACK.length > 1, cw = on && current().el.__wheel; $
 var MWM = false, WCNT = 0, MSEG = 0, MPORDER = [], SHOTS = [], MORDER = [], MSEL = -1, MPL = "", MPOLL = 0, MBARPOLL = 0
 var LEAGUES = ["eng.1", "uefa.champions", "eng.fa", "eng.league_cup"]
 var ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/"
-function jget(u){ return fetch(u, { cache: "no-store" }).then(function(r){ return r.json() }) }
+// Alltid färsk data: en unik adress per hämtning så att ingen mellanlagring ger gamla siffror
+function jget(u){ return fetch(u + (u.indexOf("?") < 0 ? "?" : "&") + "_=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.json() }) }
 function nf(x, d){ return x.toFixed(d).replace(".", ",") }
 // Reserv-xG när ESPN:s riktiga värden saknas: avstånd och vinkel mot målet.
 // Kalibrerad mot Opta-xG från ESPN (Arsenal–Dortmund 2,34 mot 2,51 här).
@@ -857,13 +858,20 @@ function drawFoot(keep){
   if (!keep) stagger(v)
   if (SECTION === "fotboll"){ if (!keep) CUR = 0; CUR = Math.min(CUR, Math.max(0, stops().length - 1)); if (WB) render(); else ring() }
 }
-// Pågående matcher uppdateras var 30:e sekund. Annars kollas det var femte minut om något börjat.
-var PLN = 0
+// Pågående matcher uppdateras var 15:e sekund, och direkt när appen öppnas igen.
+// Spelas inget kollas det varannan minut om något börjat.
+var PLN = 0, PLBUSY = false
+function refreshPL(){
+  if (PLBUSY || !SECV.fotboll) return
+  PLBUSY = true
+  loadPL().then(function(){ swrSet("pl", PL); drawFoot(true) }).catch(function(){}).then(function(){ PLBUSY = false })
+}
 setInterval(function(){
   PLN++
-  if (document.hidden || !SECV.fotboll || !PL || (!PL.live && PLN % 10)) return
-  loadPL().then(function(){ swrSet("pl", PL); drawFoot(true) }).catch(function(){})
-}, 30000)
+  if (document.hidden || !PL || (!PL.live && PLN % 8)) return
+  refreshPL()
+}, 15000)
+document.addEventListener("visibilitychange", function(){ if (!document.hidden) refreshPL() })
 // Explorer: det som pratas om just nu på Bluesky. Varje ämne med rösterna som driver samtalet.
 function drawExplore(d){
   var v = secEl("explore")
