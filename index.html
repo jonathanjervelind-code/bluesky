@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797278637131"
+  var V = "1797278753685"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -222,7 +222,12 @@ body{transition:opacity .45s var(--ease)}
 .mh .mt .n{flex:1}
 /* Inlägg: tiden alltid längst till höger, svarsringen till vänster om den */
 .p:not(.fb) .row{align-items:center;height:24px}
-.pdw{width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center;margin-right:8px}
+.pdw{width:20px;height:20px;flex:none;display:flex;align-items:center;justify-content:center;margin-right:10px}
+.av2{display:block;width:20px;height:20px;border-radius:50%;background:var(--img) center/cover no-repeat}
+/* Antal svar som text bredvid tiden. Utfällt blir den vit. */
+.rt{gap:14px}
+.rcn{color:var(--sub);transition:color .25s var(--ease)}
+.rcn.on{color:var(--fg)}
 .pd{display:flex;align-items:center;justify-content:center;width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none;font-style:normal;font-variant-numeric:lining-nums tabular-nums;transition:background .3s var(--ease),color .3s var(--ease),box-shadow .3s var(--ease),width .3s var(--ease),height .3s var(--ease)}
 .pd.big{width:24px;height:24px;background:var(--fg);color:var(--bg);cursor:pointer}
 .pd.big>span{display:block;text-box:trim-both cap alphabetic;line-height:1 !important}
@@ -378,7 +383,7 @@ function postH(p, big){
   // Delat: en egen grå rad ovanför. Namnet till vänster, tid och svarsring till höger.
   return '<div class="p' + (big ? ' big' : '') + '" data-uri="' + escH(p.uri) + '">' + (tag ? '<div class="tag">' + tag + '</div>' : '') + '<div class="row">' +
     dotH(p.avatar, big ? 0 : p.replies, p.uri) + '<button class="who" data-profile="' + escH(p.did) + '"><span class="n">' + escH(p.name) + '</span>' + (big ? '<span class="h">@' + escH(p.handle) + '</span>' : '') + '</button>' +
-    (big ? '' : '<span class="rt"><span class="h">' + escH(p.time) + '</span></span>') + '</div>' +
+    (big ? '' : '<span class="rt">' + (p.replies ? '<span class="rcn" data-thr="' + escH(p.uri) + '">' + p.replies + (p.replies === 1 ? ' reply' : ' replies') + '</span>' : '') + '<span class="h">' + escH(p.time) + '</span></span>') + '</div>' +
     (p.parent && !big ? '<button class="q ctx" data-post="' + escH(p.parent.uri) + '"><div class="t2">' + dotH(p.parent.avatar) + '<span class="qn">' + escH(p.parent.name) + '</span>' + (p.parent.time ? '<span class="qt">' + escH(p.parent.time) + '</span>' : '') + '</div><div class="t1">' + escH(p.parent.text) + '</div></button>' : '') +
     '<div class="txt">' + txtH(p) + '</div>' + embedH(p.embed) +
     (p.convo && p.convo.length && !big ? '<div class="rep cv">' + p.convo.map(riH).join("") + '</div>' : '') +
@@ -386,7 +391,7 @@ function postH(p, big){
 }
 // Svaren fälls ut under inlägget som ett dragspel: de du följer först, sedan de mest gillade
 function toggleThr(el){
-  var acc = el.querySelector(".acc"), rb = el.querySelector(".row .pd.big"); if (!acc) return false
+  var acc = el.querySelector(".acc"), rb = el.querySelector(".row .rcn"); if (!acc) return false
   if (acc.classList.contains("open")){ acc.classList.remove("open"); if (rb) rb.classList.remove("on"); return true }
   if (rb) rb.classList.add("on")
   if (acc.dataset.ok){ acc.classList.add("open"); return true }
@@ -408,7 +413,7 @@ function fillThread(d){
   THR[d.uri] = { list: d.replies.filter(function(r){ return cv.indexOf(r.uri) < 0 }), n: 3 }
   document.querySelectorAll('.p[data-uri="' + d.uri.replace(/"/g, "") + '"] .acc').forEach(function(acc){
     acc.firstChild.innerHTML = thrH(d.uri); acc.dataset.ok = "1"; acc.offsetWidth
-    if (acc.parentNode.querySelector(".row .pd.on")) acc.classList.add("open")
+    if (acc.parentNode.querySelector(".row .rcn.on")) acc.classList.add("open")
   })
 }
 function moreThr(uri){
@@ -451,10 +456,8 @@ function inkOf(c){
   return L > .45 ? "#0c0c0c" : "#f5f5f3"
 }
 function dotStyle(c){ return "--c:" + c + ";background:" + c + ";color:" + inkOf(c) }
-function dotH(u, n, uri){
-  var c = u && AVC[u] && AVC[u] !== "gray" ? AVC[u] : ""
-  return '<span class="pdw"><i class="pd' + (n ? ' big' : '') + '"' + (u ? ' data-av="' + escH(u) + '"' : '') + (n && uri ? ' data-thr="' + escH(uri) + '"' : '') + (c ? ' style="' + dotStyle(c) + '"' : '') + '>' + (n ? '<span>' + n + '</span>' : '') + '</i></span>'
-}
+// Liten profilbild, 20 px. Antalet svar står som text bredvid tiden.
+function dotH(u){ return '<span class="pdw"><i class="av2"' + bg(u) + '></i></span>' }
 function avColor(img){
   var c = document.createElement("canvas"); c.width = c.height = 16
   var x = c.getContext("2d"); x.drawImage(img, 0, 0, 16, 16)
@@ -499,7 +502,7 @@ function dotColors(root){
 }
 function fadeImgs(root){
   dotColors(root)
-  Array.prototype.forEach.call(root.querySelectorAll ? root.querySelectorAll(".av, .im, .ct") : [], function(el){
+  Array.prototype.forEach.call(root.querySelectorAll ? root.querySelectorAll(".av, .av2, .im, .ct") : [], function(el){
     var m = (el.style.backgroundImage || "").match(/url\("?([^")]+)/); if (!m) return
     var im = new Image(); im.src = m[1]
     if (im.complete) return
