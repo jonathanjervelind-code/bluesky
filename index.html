@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797376243258"
+  var V = "1797376493463"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -336,6 +336,10 @@ body *{font-size:17px !important;line-height:1.35 !important}
    delat av, namn och tid i citat och svar, och länkens källa. Färgerna är oförändrade. */
 .p:not(.fb) .tag,.p:not(.fb) .tag *,.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rt .h,.p:not(.fb) .rcn,.p:not(.fb) .rc,
 .q .t2,.q .t2 *,.card .t2,.ri .rh .n,.ri .rh .h{font-family:"Libre Franklin",-apple-system,system-ui,sans-serif !important;font-size:14px !important;line-height:20px !important;font-variant-numeric:tabular-nums lining-nums}
+/* Som The Athletic: inläggen i serif, allt runt omkring i liten sans. Namn, tid, svar, rubriker, etiketter. */
+.p:not(.fb) .who .n,.p:not(.fb) .who .h,.rt .h,.rcn,.q .t2,.q .t2 *,.ri .rh,.ri .rh *,.ri.all,.p>.tag,.view .sec,#rin .sec,.caught,.caught *,
+.p.big .rc,.prof .h,.prof .s,.opt,.toast,.mrow .mlv,.ks .kv span:nth-child(2),#note{
+  font-family:-apple-system,"SF Pro Text",system-ui,"Helvetica Neue",sans-serif !important;font-size:14px !important;line-height:1.35 !important}
 </style></head>
 <body>
 <div class="top"><div class="bar"><button class="back" id="back" aria-label="Tillbaka"></button><span class="l" id="barl"></span></div></div>
