@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797376558883"
+  var V = "1797376686992"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -340,6 +340,8 @@ body *{font-size:17px !important;line-height:1.35 !important}
 .p:not(.fb) .who .n,.p:not(.fb) .who .h,.rt .h,.rcn,.q .t2,.q .t2 *,.ri .rh,.ri .rh *,.ri.all,.p>.tag,.view .sec,#rin .sec,.caught,.caught *,
 .p.big .rc,.prof .h,.prof .s,.opt,.toast,.mrow .mlv,.ks .kv span:nth-child(2),#note{
   font-family:"Libre Franklin",-apple-system,system-ui,sans-serif !important;font-size:14px !important;line-height:20px !important}
+/* Radavstånd som i The Athletic: raden är ungefär dubbla versalhöjden. För Newsreader i 17 px blir det 1,45. */
+.txt,.q .t1,.prof .b,.card .t1{line-height:1.45 !important}
 </style></head>
 <body>
 <div class="top"><div class="bar"><button class="back" id="back" aria-label="Tillbaka"></button><span class="l" id="barl"></span></div></div>
