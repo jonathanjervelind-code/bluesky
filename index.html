@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797403695684"
+  var V = "1797403752573"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -343,7 +343,7 @@ body *{font-size:17px !important;line-height:1.35 !important}
   font-family:"Libre Franklin",-apple-system,system-ui,sans-serif !important;font-size:14px !important;line-height:20px !important}
 /* Brödtexten i samma storlek och radavstånd som The Athletic, uppmätt i deras app:
    versalhöjd 13 px och 26,6 px mellan raderna. Det blir Newsreader i 18 px med 26,6 px radavstånd. */
-.txt,.q .t1,.prof .b,.card .t1{font-size:18px !important;line-height:24px !important}
+.txt,.q .t1,.prof .b,.card .t1{font-size:18px !important;line-height:22.5px !important}
 /* Samma etta överallt i sansen: proportionella siffror, inte tabellsiffror med fot */
 .p:not(.fb) .tag,.p:not(.fb) .tag *,.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rt .h,.p:not(.fb) .rcn,.p:not(.fb) .rc,.q .t2,.q .t2 *,.card .t2,.ri .rh .n,.ri .rh .h{font-variant-numeric:proportional-nums lining-nums !important}
 </style></head>
