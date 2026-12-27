@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1798407566749"
+  var V = "1798407688743"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -351,6 +351,7 @@ body *{font-size:17px !important;line-height:1.35 !important}
 /* Svar som eget steg i hjulet: samma streck och indrag som under inlägget. Inlägget visar inte svaren en gång till. */
 #rin .ri{opacity:1;transform:none;padding:0 0 12px 14px;box-shadow:inset 1px 0 0 var(--edge)}
 #rin .p .acc{display:none}
+#rin .ri .txt{margin-top:8px}
 </style></head>
 <body>
 <div class="top"><div class="bar"><button class="back" id="back" aria-label="Tillbaka"></button><span class="l" id="barl"></span></div></div>
