@@ -8,7 +8,7 @@ document.documentElement.className = "boot"
 function reveal(){ if (window.__shown) return; window.__shown = true; document.documentElement.className = "" }
 setTimeout(reveal, 900)
 ;(function(){
-  var V = "1797403752573"
+  var V = "1798407566749"
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text() }).then(function(v){
     v = v.trim()
     if (v && v !== V && location.search.indexOf("v=" + v) < 0) location.replace(location.pathname + "?v=" + v)
@@ -346,6 +346,11 @@ body *{font-size:17px !important;line-height:1.35 !important}
 .txt,.q .t1,.prof .b,.card .t1{font-size:18px !important;line-height:22.5px !important}
 /* Samma etta överallt i sansen: proportionella siffror, inte tabellsiffror med fot */
 .p:not(.fb) .tag,.p:not(.fb) .tag *,.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rt .h,.p:not(.fb) .rcn,.p:not(.fb) .rc,.q .t2,.q .t2 *,.card .t2,.ri .rh .n,.ri .rh .h{font-variant-numeric:proportional-nums lining-nums !important}
+/* iPhone skickar bara tryck till sådant som ser tryckbart ut: länkar, inlägg, svar och citat */
+.ln,.p,.rcn,.ri,.q,.card,[data-open],[data-post],[data-thr],[data-profile]{cursor:pointer}
+/* Svar som eget steg i hjulet: samma streck och indrag som under inlägget. Inlägget visar inte svaren en gång till. */
+#rin .ri{opacity:1;transform:none;padding:0 0 12px 14px;box-shadow:inset 1px 0 0 var(--edge)}
+#rin .p .acc{display:none}
 </style></head>
 <body>
 <div class="top"><div class="bar"><button class="back" id="back" aria-label="Tillbaka"></button><span class="l" id="barl"></span></div></div>
@@ -1341,7 +1346,8 @@ function pullRelease(){
 // ----- Hjulet: ett hack är ett inlägg. Långa inlägg scrollas först igenom. -----
 var WB = false, CUR = 0, OFF = 0
 function rootV(){ return STACK[0].el }
-function stops(){ return Array.prototype.slice.call(rootV().querySelectorAll(".p, .caught")) }
+// Hjulet stegar också genom svaren under ett utfällt inlägg
+function stops(){ return Array.prototype.slice.call(rootV().querySelectorAll(".p, .caught, .acc.open .ri")) }
 // I hjulläget visas ett inlägg i taget i en egen ruta. Inget glider, det byts direkt.
 function rH(){ return $("wheel").getBoundingClientRect().top - 24 - $("reader").getBoundingClientRect().top }
 function render(){
