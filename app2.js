@@ -436,7 +436,16 @@ async function lasS() {
   } catch (e) { return null }
 }
 const glomS = () => dbx("readwrite", (s) => { s.delete("session") })
-async function login() {
+// Bara en inloggning och en förnyelse i taget, även om flera delar av appen frågar samtidigt
+let PAGAR = null, FORNYAR = null
+function login() { return PAGAR || (PAGAR = logga().finally(() => { PAGAR = null })) }
+function fornya() {
+  return FORNYAR || (FORNYAR = (async () => {
+    try { SESSION = await xrpc("com.atproto.server.refreshSession", {}, null, SESSION.refreshJwt); await saveS() }
+    catch (e) { if (!e.code || e.code >= 500 || e.code === 429) throw e; await glomS(); SESSION = null; await login() }
+  })().finally(() => { FORNYAR = null }))
+}
+async function logga() {
   // Det som äldre versioner sparade öppet flyttas till det krypterade och raderas
   let s = await lasS()
   const oppen = localStorage.getItem("bsky:session"), oppetLosen = localStorage.getItem("bsky:bsky_app_password")
@@ -446,7 +455,7 @@ async function login() {
   if (s && s.refreshJwt) {
     SESSION = s
     try { SESSION = await xrpc("com.atproto.server.refreshSession", {}, null, s.refreshJwt); await saveS(); localStorage.removeItem("bsky:bsky_app_password"); return true }
-    catch (e) { if (!e.code || e.code >= 500) { localStorage.removeItem("bsky:bsky_app_password"); return true } SESSION = null; await glomS(); if (oppetLosen) LOSEN = oppetLosen }
+    catch (e) { if (!e.code || e.code >= 500 || e.code === 429) { localStorage.removeItem("bsky:bsky_app_password"); return true } SESSION = null; await glomS(); if (oppetLosen) LOSEN = oppetLosen }
   }
   localStorage.removeItem("bsky:bsky_app_password")
   for (let tries = 0; tries < 6; tries++) {
@@ -465,11 +474,13 @@ async function login() {
   return false
 }
 async function api(method, params) {
+  if (PAGAR || !SESSION) await login()
+  const med = SESSION && SESSION.accessJwt
   try { return await xrpc(method, params) }
   catch (e) {
     if (e.code === 400 && e.err === "ExpiredToken" || e.code === 401) {
-      try { SESSION = await xrpc("com.atproto.server.refreshSession", {}, null, SESSION.refreshJwt); await saveS() }
-      catch (e2) { if (!e2.code || e2.code >= 500) throw e2; await glomS(); SESSION = null; await login() }
+      if (!SESSION) await login()
+      else if (SESSION.accessJwt === med) await fornya()
       return await xrpc(method, params)
     }
     throw e
