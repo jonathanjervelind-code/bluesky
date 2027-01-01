@@ -1263,17 +1263,13 @@ function rullF(t){
   $("rds").style.rotate = ROT.toFixed(2) + "deg"
   RRAF = ROT === RMAL ? 0 : requestAnimationFrame(rullF)
 }
-// Ringen följer med en bit i början och stannar sedan mjukt. Aldrig längre än till nästa prick (30 grader), hur långt man än snurrar.
-var GREPP = 0, GT = 0
-function turn(d){ clearTimeout(GT); GREPP += d; RBAS = Math.sign(GREPP) * 18 * (1 - Math.exp(-Math.abs(GREPP) / 70)); rull(RBAS, 45) }
-// Släppt: glider vidare lite åt samma håll och lägger sig sakta till rätta
-function glide(vel){
-  clearTimeout(GT); GREPP = 0
-  if (Math.abs(vel) > .05){ rull(Math.max(-26, Math.min(26, ROT + vel * 22)), 110); GT = setTimeout(function(){ RBAS = 0; rull(0, 260) }, 170) }
-  else { RBAS = 0; rull(0, 260) }
-}
+// Ringen följer alltid med, aldrig stopp, men sakta: ett helt varv med fingret flyttar den en prick (30 av 360 grader).
+var UTV = 30 / 360
+function turn(d){ RBAS += d * UTV; rull(RBAS, 45) }
+// Släppt: glider vidare lite åt samma håll och stannar där den är
+function glide(vel){ RBAS = ROT + Math.max(-4, Math.min(4, vel * 9)); rull(RBAS, 240) }
 // I ändarna går det trögare och trögare. Släpper man glider det mjukt tillbaka.
-function twist(deg){ clearTimeout(GT); if (!deg){ GREPP = 0; RBAS = 0 } TW = deg; rull(Math.max(-28, Math.min(28, RBAS + Math.sign(deg) * 20 * (1 - Math.exp(-Math.abs(deg) / 85)))), deg ? 40 : 170) }
+function twist(deg){ TW = deg; rull(RBAS + Math.sign(deg) * 14 * (1 - Math.exp(-Math.abs(deg) / 110)), deg ? 45 : 190) }
 function ring(){
   var w = $("wheel"), all = stops(), ci = -1
   all.forEach(function(el, k){ if (ci < 0 && el.classList.contains("caught")) ci = k })
@@ -1351,7 +1347,7 @@ function toTop(){
   var w = $("wheel"), a0 = null, acc = 0, moved = 0, onKnob = false, ht2 = null, held = false, vel = 0, vt = 0, sx = 0, lx = 0, sid = false, upp = false   // upp: fingret landade högst upp på hjulet
   function ang(t){ var r = w.getBoundingClientRect(); return Math.atan2(t.clientY - (r.top + r.height / 2), t.clientX - (r.left + r.width / 2)) * 180 / Math.PI }
   w.addEventListener("touchstart", function(e){
-    e.preventDefault(); audioOn(); cancelAnimationFrame(RIDE); upp = false; vel = 0; vt = e.timeStamp; clearTimeout(GT); GREPP = 0
+    e.preventDefault(); audioOn(); cancelAnimationFrame(RIDE); upp = false; vel = 0; vt = e.timeStamp; if (!TW) RBAS = ROT
     sx = lx = e.touches[0].clientX; sid = false
     onKnob = !!e.target.closest("#knob"); a0 = ang(e.touches[0]); acc = 0; upp = !onKnob && Math.abs(a0 + 90) < 32; moved = 0; held = false
     if (STACK.length > 1){ clearTimeout(ht2); w.classList.add("touch"); return }
