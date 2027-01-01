@@ -1214,19 +1214,29 @@ function wheelClose(){
     wheelClose(); tick(.2)
   }, {passive:false})
 })()
+// Åker hela vägen upp i en mjuk rörelse. Är man långt ner börjar den nära toppen, så att den aldrig tar lång tid.
+var RIDE = 0
+function rideTop(){
+  var v = rootV(), y = Math.min(v.scrollTop, innerHeight * 1.6), t0 = performance.now(); cancelAnimationFrame(RIDE)
+  CUR = 0; mark(); ring(); tick(.35)
+  ;(function f(t){
+    var u = Math.max(0, Math.min(1, (t - t0) / 420)); v.scrollTop = y * Math.pow(1 - u, 4); OWN = v.scrollTop
+    if (u < 1 && WB) RIDE = requestAnimationFrame(f); else if (WB) goTo(0)
+  })(t0)
+}
 // Till toppen: tryck högst upp vid klockan, som i andra iPhone-appar
 function toTop(){
   if (STACK.length > 1) { var v = current().el; v.scrollTo({ top: 0, behavior: "smooth" }); return }
-  if (WB) { if (CUR || rootV().scrollTop > 1) { goTo(0); tick(.35) } return }
+  if (WB) { if (CUR || rootV().scrollTop > 1) rideTop(); return }
   rootV().scrollTo({ top: 0, behavior: "smooth" })
 }
 
 ;(function(){
-  var w = $("wheel"), a0 = null, acc = 0, moved = 0, onKnob = false, ht2 = null, held = false
+  var w = $("wheel"), a0 = null, acc = 0, moved = 0, onKnob = false, ht2 = null, held = false, upp = false   // upp: fingret landade högst upp på hjulet
   function ang(t){ var r = w.getBoundingClientRect(); return Math.atan2(t.clientY - (r.top + r.height / 2), t.clientX - (r.left + r.width / 2)) * 180 / Math.PI }
   w.addEventListener("touchstart", function(e){
-    e.preventDefault(); audioOn()
-    onKnob = !!e.target.closest("#knob"); a0 = ang(e.touches[0]); acc = 0; moved = 0; held = false
+    e.preventDefault(); audioOn(); cancelAnimationFrame(RIDE); upp = false
+    onKnob = !!e.target.closest("#knob"); a0 = ang(e.touches[0]); acc = 0; upp = !onKnob && Math.abs(a0 + 90) < 32; moved = 0; held = false
     if (STACK.length > 1){ clearTimeout(ht2); w.classList.add("touch"); return }
     w.classList.add("touch"); if (WB && onKnob) $("knob").classList.add("down")
     // Håll in den lilla cirkeln: till början.
@@ -1277,6 +1287,7 @@ function toTop(){
     if (TW){ twist(0); if (PULLD) pullRelease() }
     else if (moved >= 8) twist(0)
     else if (onKnob && moved < 8) wheelClose()
+    else if (upp && moved < 8) toTop()
     a0 = null
   }, {passive:false})
 })()
