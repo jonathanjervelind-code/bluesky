@@ -10,6 +10,8 @@ function toast(t){ var el = $("toast"); el.textContent = t; el.classList.add("sh
 
 // Inlägget som citeras eller besvaras: namn, text och allt som hör till, alltså även bilder, film och länkar
 function qH(x, cls){
+  // Så mycket vi redan vet, så att sidan visar inlägget direkt medan resten hämtas
+  if (!PD[x.uri]) PD[x.uri] = { uri: x.uri, did: x.did, name: x.name, handle: x.handle, avatar: x.avatar, text: x.text, time: x.time, full: x.time, replies: 0, embed: x.embed }
   return '<div class="q' + cls + '" role="button" data-post="' + escH(x.uri) + '"><div class="t2">' + dotH(x.avatar, x.did) + '<span class="qn"' + prof(x.did) + '>' + escH(x.name) + '</span>' + (x.time ? '<span class="qt">' + escH(x.time) + '</span>' : '') + '</div>' +
     (x.text ? '<div class="t1">' + escH(x.text) + '</div>' : '') + embedH(x.embed) + '</div>'
 }
@@ -916,7 +918,17 @@ function show(d){
   } else if (d.view === "post"){
     var h = (d.parents || []).map(function(p){ return postH(p) }).join("") + postH(d.post, true)
     if (d.replies.length) h += '<div class="sec">Svar</div>' + d.replies.map(function(p){ return postH(p) }).join("")
-    v.innerHTML = h; stagger(v)
+    var redan = !!v.querySelector(".p.big"), y0 = v.scrollTop
+    v.innerHTML = h
+    var big = v.querySelector(".p.big")
+    // Hör inlägget till en tråd ligger det tidigare ovanför, men man landar på det man tryckte på
+    if (big && (d.parents || []).length && y0 < 4){
+      var ps = getComputedStyle(v), mal = big.offsetTop + parseFloat(getComputedStyle(big).paddingTop) - parseFloat(ps.paddingTop), fattas = v.clientHeight - (v.scrollHeight - mal)
+      if (fattas > 0) v.style.paddingBottom = parseFloat(ps.paddingBottom) + fattas + "px"
+      v.scrollTop = mal
+    }
+    if (redan && !v.__drawn){ v.__drawn = true; for (var nx = big && big.nextElementSibling, kk = 0; nx && kk < 12; nx = nx.nextElementSibling, kk++){ nx.style.animationDelay = kk * 18 + "ms"; nx.classList.add("in") } }
+    else stagger(v)
   } else if (d.view === "profile"){
     var h = ""
     if (!d.more && d.profile) h += '<div class="prof"><span class="av"' + bg(d.profile.avatar) + '></span><div class="n">' + escH(d.profile.name) + '</div>' +
@@ -1006,8 +1018,8 @@ document.addEventListener("click", function(e){
   if (e.target.closest("[data-sok]")){ openSok(); return }
   if (e.target.closest("[data-sparat]")){ openSparat(); return }
   if ((b = e.target.closest("[data-who]"))){ openWho(b.dataset.who); return }
-  // Citat och svar-på fälls ut på plats i stället för att öppna en ny sida
-  if ((b = e.target.closest(".q"))){ b.classList.toggle("full"); return }
+  // Citat och inlägg man svarar på: tryck öppnar själva inlägget
+  if ((b = e.target.closest(".q"))){ openPost(b.dataset.post); return }
   if ((b = e.target.closest("[data-mthr]"))){ moreThr(b.dataset.mthr); return }
   if ((b = e.target.closest("[data-post]"))){ openPost(b.dataset.post); return }
   if ((b = e.target.closest(".p")) && !b.classList.contains("big")){ if (!b.classList.contains("fb")){ toggleThr(b); return } openPost(b.dataset.uri); return }
