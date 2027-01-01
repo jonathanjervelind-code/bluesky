@@ -864,7 +864,12 @@ function show(d){
   if (d.toast) toast(d.toast)
   // Dolt: inlägget försvinner direkt där det syns
   if (d.hide) document.querySelectorAll('.p[data-uri="' + d.hide.replace(/"/g, "") + '"]').forEach(fold)
-  if (d.view !== "thread" && !d.more && !d.__cached) pullDone()
+  if (PSPIN && STACK.length === 1 && !d.more && !d.__cached && d.view === "feed" && SECTION === "bsky"){ nytt(d); return }
+  if (PSPIN && d.view === "explore" && SECTION === "explore"){
+    var fu = {}; SECV.explore.querySelectorAll(".p").forEach(function(x){ fu[x.dataset.uri] = 1 })
+    var fn = 0; d.groups.forEach(function(g){ g.posts.forEach(function(p){ if (!fu[p.uri]) fn++ }) })
+    SECV.explore.__drawn = true; svar(fn, null)
+  } else if (d.view !== "thread" && !d.more && !d.__cached) pullDone()
   if (d.view === "explore"){ drawExplore(d); return }
   if (d.view === "thread"){ fillThread(d); return }
   if (!d.view){ LOADING = false; return }
@@ -1084,6 +1089,49 @@ function pullDone(){
   PSPIN = false; clearTimeout(PT); PT = setTimeout(function(){ pullUpp(); pullHide() }, Math.max(0, 700 - (Date.now() - PSTART)))
 }
 var PVY = null
+// Pricken lämnar över till texten, texten glider vidare, och innehållet kommer i samma rörelse
+function svar(n, gor){
+  var kvar = Math.max(0, 700 - (Date.now() - PSTART)); clearTimeout(PT)
+  setTimeout(function(){
+    if (!PSPIN){ if (gor) gor(); return }
+    PSPIN = false
+    var d = $("pull"), t = $("ptx"); d.className = ""; d.style.opacity = 0
+    t.textContent = n ? (n >= 50 ? "50+" : n) + (n === 1 ? " ny" : " nya") : "Inget nytt"
+    t.animate([{ opacity: 0, transform: "translateY(9px)", filter: "blur(3px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" })
+    PT = setTimeout(function(){
+      t.animate([{ opacity: 1, transform: "none", filter: "blur(0px)" }, { opacity: 0, transform: "translateY(-9px)", filter: "blur(3px)" }], { duration: 380, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" })
+      pullUpp(); pullHide(); if (gor) gor()
+    }, n ? 1150 : 1000)
+  }, kvar)
+}
+// Nya inlägg efter en uppdatering. Det man såg glider ner, de nya kommer fram ovanför, allt med en rörelse.
+function nytt(d){
+  var v = SECV.bsky, known = {}, n = 0
+  v.querySelectorAll(".p").forEach(function(x){ known[x.dataset.uri] = 1 })
+  ;(STASH || []).forEach(function(x){ if (x.dataset && x.dataset.uri) known[x.dataset.uri] = 1 })
+  while (n < d.posts.length && !known[d.posts[n].uri]) n++
+  svar(n, function(){
+    if (WHO) closeWho()
+    // Samma inlägg före och efter, mätt i själva listan så att pågående rörelser inte stör
+    var y = v.scrollTop, same = v.__key, kand = Array.prototype.filter.call(v.querySelectorAll(".p"), function(x){ return x.offsetTop + x.offsetHeight > y + 66 && d.posts.some(function(p){ return p.uri === x.dataset.uri }) })
+    var ref = kand.filter(function(x){ return x.offsetTop >= y + 46 })[0] || kand[0], uri = ref && ref.dataset.uri, a = ref && ref.offsetTop
+    if (ref) v.__drawn = true
+    show(d)
+    if (!ref || v.__key === same) return
+    var b = Array.prototype.filter.call(v.querySelectorAll(".p"), function(x){ return x.dataset.uri === uri }).pop(); if (!b) return
+    var dy = b.offsetTop - a
+    if (y > 40){ v.scrollTop = y + dy; OWN = v.scrollTop; CUR = topIdx(); if (WB) mark(); ring(); return }
+    if (dy < 2) return
+    var pe = v.querySelector(".pe"), nya = true, T = { duration: 640, easing: "cubic-bezier(.32,.72,0,1)" }; if (pe) pe.classList.add("tack")
+    for (var x = pe ? pe.nextElementSibling : v.firstElementChild; x; x = x.nextElementSibling){
+      if (x === b) nya = false
+      if (x.getBoundingClientRect().top > innerHeight + dy) break
+      x.animate([{ transform: "translateY(" + -dy + "px)" }, { transform: "none" }], T)
+      if (nya) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: "ease-out" })
+    }
+    setTimeout(function(){ if (pe) pe.classList.remove("tack") }, 660)
+  })
+}
 function pullUpp(){ var v = PVY; PVY = null; if (!v) return; v.classList.add("spring"); v.style.transform = ""; setTimeout(function(){ if (!PVY) v.classList.remove("spring") }, 600) }
 function pullHide(){
   var d = $("pull"); if (d.className === "drar") ihop(d); d.className = ""; d.style.opacity = 0

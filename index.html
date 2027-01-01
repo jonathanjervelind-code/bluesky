@@ -4,7 +4,7 @@
 <!-- Säkerhet: bara appens egna filer får köra kod. Skript ligger därför i egna filer, aldrig direkt i sidan. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; manifest-src 'self'; base-uri 'none'; form-action 'none'; media-src 'self' data: blob: https:; connect-src 'self' https://bsky.social https://*.host.bsky.network https://site.api.espn.com https://sports.core.api.espn.com">
 <meta name="referrer" content="no-referrer">
-<script src="start.js?v=1798823269000"></script>
+<script src="start.js?v=1798824039000"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#080808" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
 <link rel="manifest" href="app.webmanifest">
-<link rel="apple-touch-icon" href="icon.png?v=1798823269000">
+<link rel="apple-touch-icon" href="icon.png?v=1798824039000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 <title>News</title>
@@ -363,6 +363,10 @@ body.lyft #wheel{opacity:0;pointer-events:none}
 #pull s{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--fg);transform:translate(calc(var(--dx)*(1 - var(--q))),calc(var(--dy)*(1 - var(--q)))) scale(calc(.381 + .619*var(--q)));transition:transform .55s var(--mjuk)}
 #pull.drar s{transition:none}
 #pull s:nth-child(1){--dx:0px;--dy:-6.667px}#pull s:nth-child(2){--dx:6.667px;--dy:0px}#pull s:nth-child(3){--dx:0px;--dy:6.667px}#pull s:nth-child(4){--dx:-6.667px;--dy:0px}
+/* Svaret efter en uppdatering: "2 nya" glider upp ur pricken och vidare uppåt */
+#ptx{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 5px);height:20px;z-index:4;text-align:center;color:var(--name);opacity:0;pointer-events:none}
+/* Medan nya inlägg glider in går de under personraden */
+.pe.tack{position:relative;z-index:2;background:var(--bg);box-shadow:0 -90px 0 0 var(--bg),0 24px 0 0 var(--bg)}
 .view.spring{transition:transform .55s cubic-bezier(.34,1.45,.64,1) !important}
 /* Läsläget: listan ligger kvar, det som inte läses tonas ner. Locket täcker det man redan passerat. */
 #cap{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 66px);z-index:2;pointer-events:none;opacity:0;transition:opacity .35s var(--ease);background:linear-gradient(var(--bg),var(--bg)) 0 0/100% calc(100% - 10px) no-repeat,linear-gradient(var(--bg),transparent) 0 100%/100% 10px no-repeat}
@@ -401,7 +405,7 @@ body *{font-size:17px !important;line-height:1.35 !important}
 .mv,.p.fb,#note{font-variant-numeric:tabular-nums lining-nums}
 /* Som The Athletic: inläggen i Newsreader, allt runt omkring i Libre Franklin 14 px. Namn, tid, antal svar,
    delat av, namn och tid i citat och svar, och länkens källa. Färgerna är oförändrade. */
-.ri.all span,.pe span,.akt,.akt span,.part .nr,.part .nr span,.p:not(.fb) .tm span,.opt,.by span,.p:not(.fb) .tag,.p:not(.fb) .tag *,.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rt .h,.p:not(.fb) .rcn,.p:not(.fb) .rc,
+#ptx,.ri.all span,.pe span,.akt,.akt span,.part .nr,.part .nr span,.p:not(.fb) .tm span,.opt,.by span,.p:not(.fb) .tag,.p:not(.fb) .tag *,.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rt .h,.p:not(.fb) .rcn,.p:not(.fb) .rc,
 .q .t2,.q .t2 *,.card .t2,.ri .rh .n,.ri .rh .h{font-family:"Libre Franklin",-apple-system,system-ui,sans-serif !important;font-size:14px !important;line-height:20px !important;font-variant-numeric:tabular-nums lining-nums}
 /* Samma sans överallt runt innehållet: rubriker, Du är ikapp, knappar, notiser och fotbollens etiketter */
 .p:not(.fb) .who .n,.p:not(.fb) .who .h,.rt .h,.rcn,.q .t2,.q .t2 *,.ri .rh,.ri .rh *,.ri.all,.p>.tag,.view .sec,#rin .sec,.caught,.caught *,
@@ -420,6 +424,7 @@ body *{font-size:17px !important;line-height:1.35 !important}
 <div class="top"><div class="bar"><button class="back" id="back" aria-label="Tillbaka"></button><span class="l" id="barl"></span></div></div>
 <label id="hap" aria-hidden="true"><input type="checkbox" switch></label>
 <div id="cap"></div>
+<div id="ptx"></div>
 <div id="pull"><i><s></s><s></s><s></s><s></s></i></div>
 <div id="note"></div>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -434,7 +439,7 @@ body *{font-size:17px !important;line-height:1.35 !important}
 <div class="sheet" id="sheet"><div class="panel">  <button class="opt" data-o="save">Spara</button><button class="opt" data-o="share">Dela</button><button class="opt" data-o="hide">Dölj sådana här</button>
 </div></div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798823269000"></script>
+<script src="app.js?v=1798824039000"></script>
 
 <div id="login"><form id="lform" autocomplete="on">
   <div class="lt">Bluesky</div>
@@ -452,5 +457,5 @@ body *{font-size:17px !important;line-height:1.35 !important}
 #login input{font:17px -apple-system,system-ui;padding:12px 14px;border-radius:8px;border:0;background:var(--surf);color:var(--fg);outline:none}
 #login button{font:17px -apple-system,system-ui;padding:12px;border-radius:22px;border:0;background:var(--knob);color:#000;margin-top:8px}
 </style>
-<script src="app2.js?v=1798823269000"></script>
+<script src="app2.js?v=1798824039000"></script>
 </body></html>
