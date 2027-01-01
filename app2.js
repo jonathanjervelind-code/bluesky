@@ -205,22 +205,31 @@ function matches(it) {
 // Samtal: svar i samma tråd blir ett block. Första inlägget överst, sedan svaren i tidsordning.
 // Blocket hamnar där det senaste svaret kom i flödet. Ensamma svar visas som förut, med inlägget de svarar på ovanför.
 function groupConvos(items) {
-  const keyOf = (it) => (it.reason || !it.reply || !it.reply.root || !it.reply.root.uri) ? "p:" + it.post.uri : it.reply.root.uri
+  // Första inlägget hör till samma block som svaren, annars syns det två gånger
+  const roots = {}
+  items.forEach((it) => { if (!it.reason && it.reply && it.reply.root && it.reply.root.uri) roots[it.reply.root.uri] = 1 })
+  const keyOf = (it) => (it.reason || !it.reply || !it.reply.root || !it.reply.root.uri) ? (!it.reason && roots[it.post.uri] ? it.post.uri : "p:" + it.post.uri) : it.reply.root.uri
   const by = {}
   items.forEach((it) => { const k = keyOf(it); (by[k] = by[k] || []).push(it) })
   const out = [], done = {}
   items.forEach((it) => {
     const k = keyOf(it); if (done[k]) return; done[k] = 1
-    const g = by[k]
-    if (g.length < 2 || k.startsWith("p:")) { g.forEach((x) => { const p = feedItem(x); if (p) out.push(p) }); return }
-    const root = g[0].reply.root, seen = {}, rest = []
+    const self = by[k].find((x) => x.post.uri === k), g = by[k].filter((x) => x !== self)
+    if (self && g.length === 1 && !(g[0].post.author.did === self.post.author.did)) { [self, g[0]].forEach((x) => { const p = feedItem(x); if (p) out.push(p) }); return }
+    if ((g.length < 2 && !self) || k.startsWith("p:")) { g.forEach((x) => { const p = feedItem(x); if (p) out.push(p) }); return }
+    const root = self ? self.post : g[0].reply.root, seen = {}, rest = []
     const t = (p) => new Date(p.indexedAt || (p.record && p.record.createdAt) || 0).getTime()
     g.forEach((x) => { [x.reply.parent, x.post].forEach((p) => { if (p && p.author && p.uri !== root.uri && !seen[p.uri]) { seen[p.uri] = 1; rest.push(p) } }) })
     rest.sort((a, b) => t(a) - t(b))
     const head = root.author ? postOf(root) : postOf(rest.shift())
     if (!head) return
+    // Skriver samma person en obruten kedja är det en tråd. Den visas som en enda text.
+    const uris = [head.uri, ...rest.map((p) => p.uri)]
+    if (root.author && rest.length && rest.every((p, i) => p.author.did === head.did && p.record && p.record.reply && p.record.reply.parent && p.record.reply.parent.uri === uris[i])) {
+      head.thread = rest.map((p) => postOf(p)).filter(Boolean); head.has = by[k].map((x) => x.post.uri); out.push(head); return
+    }
     head.convo = rest.map((p) => postOf(p)).filter(Boolean)
-    head.has = g.map((x) => x.post.uri)
+    head.has = by[k].map((x) => x.post.uri)
     out.push(head)
   })
   return out
@@ -232,6 +241,26 @@ function selfRepost(it) {
   return !!(r && r.$type && r.$type.includes("reasonRepost") && r.by && it.post && it.post.author && r.by.did === it.post.author.did)
 }
 
+// Medan du var borta: har det gått mer än tre timmar hämtas resten av flödet tillbaka till förra besöket,
+// högst fyra sidor, och de tre mest diskuterade inläggen läggs överst.
+const BORTA = 3 * 3600e3
+let FORRA = +(Keychain.get("last") || 0)
+document.addEventListener("visibilitychange", () => { if (document.hidden) Keychain.set("last", Date.now()); else FORRA = +(Keychain.get("last") || 0) })
+async function sedanSist(items) {
+  const gap = Date.now() - FORRA; if (!FORRA || gap < BORTA) return null
+  const since = Math.max(FORRA, Date.now() - 3 * 864e5); FORRA = 0
+  const tid = (it) => new Date((it.reason && it.reason.indexedAt) || it.post.indexedAt).getTime()
+  let all = items.slice(), c = CURSOR
+  for (let i = 0; i < 4 && c && all.length && tid(all[all.length - 1]) > since; i++) {
+    try { const j = await api("app.bsky.feed.getTimeline", { limit: 100, cursor: c }); all = all.concat(j.feed || []); c = j.cursor } catch (e) { break }
+  }
+  const seen = {}, me = SESSION && SESSION.did
+  const top = all.filter((it) => it.post && it.post.author.did !== me && !it.reply && !paywalled(it.post) && new Date(it.post.indexedAt).getTime() > since && (it.post.replyCount || 0) >= 3 && !seen[it.post.uri] && (seen[it.post.uri] = 1))
+    .sort((a, b) => b.post.replyCount - a.post.replyCount).slice(0, 3)
+  if (top.length < 3) return null
+  const h = Math.round(gap / 3600e3)
+  return { label: h < 24 ? h + " timmar" : h < 48 ? "1 dag" : Math.round(h / 24) + " dagar", posts: top.map(feedItem).filter(Boolean) }
+}
 async function feedView(more) {
   let items = [], pages = 0
   do {
@@ -247,7 +276,8 @@ async function feedView(more) {
     seenAt = seen ? posts.findIndex((p) => p.uri === seen || (p.has || []).includes(seen)) : -1
     if (items.length) Keychain.set(K_SEEN, items[0].post.uri)
   }
-  return { view: "feed", more: !!more, posts, seenAt, end: !CURSOR, mode: MODE }
+  const sedan = more ? null : await sedanSist(items)
+  return { view: "feed", more: !!more, posts, seenAt, end: !CURSOR, mode: MODE, sedan, me: SESSION && SESSION.did }
 }
 
 async function postView(uri) {
@@ -369,6 +399,20 @@ async function run(a) {
   if (a.startsWith("post:")) return await postView(a.slice(5))
   if (a.startsWith("profile:")) return await profileView(a.slice(8), false)
   if (a.startsWith("pmore:")) return await profileView(a.slice(6), true)
+  if (a.startsWith("who:")) {
+    const f = await api("app.bsky.feed.getAuthorFeed", { actor: a.slice(4), limit: 30, filter: "posts_and_author_threads" })
+    return { view: "who", did: a.slice(4), posts: groupConvos((f.feed || []).filter((it) => !selfRepost(it))) }
+  }
+  if (a.startsWith("sok:")) {
+    const q = a.slice(4)
+    const [x, y] = await Promise.all([
+      api("app.bsky.actor.searchActors", { q, limit: 5 }).catch(() => ({})),
+      api("app.bsky.feed.searchPosts", { q, sort: "top", limit: 25 }).catch(() => ({})),
+    ])
+    if (!x.actors && !y.posts) throw new Error("Når inte Bluesky just nu")
+    return { actors: (x.actors || []).map((p) => ({ did: p.did, name: nm(p), handle: p.handle, avatar: p.avatar || "" })), posts: (y.posts || []).filter((p) => !paywalled(p)).map((p) => postOf(p)).filter(Boolean) }
+  }
+  if (a.startsWith("unsave:")) { Keychain.set("saved", JSON.stringify(savedList().filter((x) => savedUri(x) !== a.slice(7)))); return { toast: "Borttaget", unsaved: a.slice(7) } }
   if (a.startsWith("save:")) return { toast: await savePost(a.slice(5)) }
   if (a.startsWith("hide:")) return hidePost(a.slice(5))
   if (a.startsWith("thr:")) {
@@ -486,24 +530,33 @@ async function api(method, params) {
     throw e
   }
 }
-// Spara: läggs i en lista i telefonen
+// Spara: läggs i en lista i telefonen. Äldre sparade inlägg har bara adress och text, de visas ändå.
+function savedList() { try { return JSON.parse(Keychain.get("saved") || "[]") } catch (e) { return [] } }
+function savedUri(x) { return x.uri || `at://${x.handle}/app.bsky.feed.post/${(x.url || "").split("/").pop()}` }
+function savedPosts() {
+  return savedList().map((x) => {
+    const t = ago(x.saved)
+    if (x.p) return { ...x.p, time: t, repost: "", repostBy: null, convo: null }
+    return { uri: savedUri(x), did: x.handle, handle: x.handle, name: nm({ displayName: x.author, handle: x.handle }), avatar: "", text: x.text, time: t, full: "", replies: 0, embed: (x.images || []).length ? { images: x.images.map((u) => ({ src: u, full: u })) } : null }
+  })
+}
 async function savePost(uri) {
   const p = POSTS[uri]
   if (!p) return "Hittar inte inlägget"
-  let list = []
-  try { list = JSON.parse(Keychain.get("saved") || "[]") } catch (e) {}
-  list.unshift({ saved: new Date().toISOString(), url: webUrl(p), author: p.author.displayName || p.author.handle,
-    handle: p.author.handle, text: (p.record && p.record.text) || "",
-    images: ((p.embed && p.embed.images) || []).map((i) => i.fullsize || i.thumb) })
+  const list = savedList().filter((x) => savedUri(x) !== uri)
+  list.unshift({ saved: new Date().toISOString(), uri, url: webUrl(p), author: p.author.displayName || p.author.handle, handle: p.author.handle,
+    text: (p.record && p.record.text) || "", p: postOf(p, { thread: (window.PD[uri] || {}).thread }) })
   Keychain.set("saved", JSON.stringify(list.slice(0, 500)))
   return "Sparat"
 }
 async function sharePost(uri) {
-  const p = POSTS[uri]
-  if (!p) return ""
-  try { if (navigator.share) await navigator.share({ url: webUrl(p) }) } catch (e) {}
+  const s = savedList().find((x) => savedUri(x) === uri), u = POSTS[uri] ? webUrl(POSTS[uri]) : s && s.url
+  if (!u) return ""
+  try { if (navigator.share) await navigator.share({ url: u }) } catch (e) {}
   return ""
 }
+  window.__saved = (uri) => savedList().some((x) => savedUri(x) === uri)
+  window.__savedPosts = savedPosts
 
   window.__run = run
   window.__login = login

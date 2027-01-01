@@ -4,14 +4,14 @@
 <!-- Säkerhet: bara appens egna filer får köra kod. Skript ligger därför i egna filer, aldrig direkt i sidan. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; manifest-src 'self'; base-uri 'none'; form-action 'none'; media-src 'self' data: blob: https:; connect-src 'self' https://bsky.social https://*.host.bsky.network https://site.api.espn.com https://sports.core.api.espn.com">
 <meta name="referrer" content="no-referrer">
-<script src="start.js?v=1798816249000"></script>
+<script src="start.js?v=1798817591000"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="News">
 <meta name="theme-color" content="#080808" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
-<link rel="apple-touch-icon" href="icon.png?v=1798816249000">
+<link rel="apple-touch-icon" href="icon.png?v=1798817591000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 <title>News</title>
@@ -246,21 +246,45 @@ body{transition:opacity .45s var(--ease)}
 .q .t2 .qt{margin-left:auto;padding-left:12px;color:var(--sub);flex:none}
 .q .t1{margin-top:8px}
 .q.full .t1{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap}
+/* Personerna överst */
+.pe{display:flex;align-items:flex-start;gap:16px;margin:0 -24px 24px !important;padding:0 24px;height:78px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x pan-y;transition:opacity .16s var(--ease),filter .3s var(--ease)}
+.pe::-webkit-scrollbar{display:none}
+.pe button{flex:none;width:52px;text-align:center;color:var(--sub);transition:opacity .25s var(--ease)}
+.pe .pa{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:var(--img) center/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:6px;color:var(--fg);transition:transform .14s var(--ease)}
+.pe button:active .pa{transform:scale(.94)}
+.pe svg{width:24px;height:24px}
+.pe span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pe.val [data-who]{opacity:.3}.pe.val .on{opacity:1;color:var(--fg)}
+.pe+.p{padding-top:0}
+/* Sök */
+.sok{display:block;width:100%;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:none;color:var(--fg);padding:0 0 12px;outline:0;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+.sok::placeholder{color:var(--sub)}.sok::-webkit-search-cancel-button{display:none}
+.akt{display:flex;align-items:center;width:100%;height:52px;box-shadow:inset 0 -1px 0 var(--line);color:var(--name);cursor:pointer}
+.akt span{white-space:nowrap}.akt .ha{margin-left:8px;color:var(--sub);overflow:hidden;text-overflow:ellipsis}
+/* Tråd som en text */
+.part .nr{display:flex;justify-content:space-between;color:var(--sub);height:0;opacity:0;overflow:hidden;transition:height .36s var(--mjuk),opacity .2s var(--ease),margin .36s var(--mjuk)}
+.part+.part .txt{margin-top:8px !important}
+.isar .part .nr{height:20px;opacity:1}.isar .part+.part .nr{margin-top:20px}.isar .part:first-child .nr{margin-top:8px}
+.tm{display:flex;gap:16px}.isar .tm [data-isar]{color:var(--fg)}
 /* Dragspelet, samma rörelse som i Remind me */
 .acc{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
 .acc.open{grid-template-rows:1fr}
 .accin{overflow:hidden;min-height:0}
 .rep{margin-top:12px;display:flex;flex-direction:column}
-.ri{display:block;width:100%;text-align:left;opacity:0;transform:translateY(4px);transition:opacity .25s var(--ease),transform .25s var(--ease);transition-delay:calc(var(--i,0) * 22ms + 60ms)}
-.acc.open .ri{opacity:1;transform:none}
+.ri{display:block;width:100%;text-align:left;transition:opacity .16s var(--ease)}
 .ri .rh{display:flex;align-items:center}
 .ri .rh .n{color:var(--name)}
 .ri .rh .h{margin-left:auto;padding-left:12px;color:var(--sub)}
 .ri .txt{margin-top:0}
 .ri.all{color:var(--sub)}
-.rep .ri{padding:0 0 12px 14px;box-shadow:inset 1px 0 0 var(--edge)}
+.rep .ri{position:relative;padding:0 0 12px 14px}
+/* Svaren växer fram: strecket ritas nedåt och varje svar glider in när strecket når dit */
+.rep .ri::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--edge);transform-origin:50% 0;transition:transform .16s linear calc(var(--i,0)*90ms + 40ms)}
+.rep .ri>*{transition:opacity .26s var(--ease),translate .36s var(--mjuk);transition-delay:calc(var(--i,0)*90ms + 90ms)}
+.acc:not(.open) .ri::before,.rep .ri.pre::before{transform:scaleY(0)}
+.acc:not(.open) .ri>*,.rep .ri.pre>*{opacity:0;translate:0 -8px}
+.rep .ri.pre::before,.rep .ri.pre>*{transition:none}
 .rep .ri:last-child{padding-bottom:0}
-.acc.open .ri.pre,.cv .ri.pre{opacity:0;transform:translateY(4px);transition:none}
 .back:active{transform:scale(.9)}
 .opt:active{opacity:.5}
 .card:active,.q:active{transform:scale(.98)}
@@ -269,34 +293,38 @@ body{transition:opacity .45s var(--ease)}
 .ks.in{animation-duration:.25s}
 #rin .in{animation:none}
 @media (prefers-reduced-motion:reduce){.in{animation:none}}
-.sheet{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s}
+/* Håll in: inlägget lyfter, resten blir oskarpt och valen kommer under */
+.sheet{position:fixed;inset:0;z-index:5;opacity:0;pointer-events:none;transition:opacity .2s}
+.p{transition:box-shadow .3s var(--ease),filter .3s var(--ease),opacity .3s var(--ease),scale .36s var(--mjuk)}
+.p.bl,.sec.bl,.caught.bl,.pe.bl,.prof.bl{filter:blur(7px);opacity:.4}
+.p.up{scale:1.02;box-shadow:inset 0 -1px 0 transparent}
+body.lyft #wheel{opacity:0;pointer-events:none}
 .sheet.open{opacity:1;pointer-events:auto}
-.panel{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:14px 14px 0 0;box-shadow:inset 0 1px 0 var(--edge);padding:8px 20px calc(env(safe-area-inset-bottom) + 24px);transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.9,.25,1),visibility 0s .35s}
-.sheet.open .panel{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.2,.9,.25,1),visibility 0s}
-.grab{width:36px;height:4px;border-radius:2px;background:var(--grab);margin:4px auto 12px}
-.opt{display:block;width:100%;height:56px;font-size:17px;box-shadow:inset 0 -1px 0 var(--line)}
-.opt:last-child{box-shadow:none}
+.panel{position:absolute;left:0;right:0;display:flex;gap:28px;padding:0 24px}
+.panel.bg{background:var(--bg)}
+.opt{height:48px;white-space:nowrap;translate:0 -8px;transition:translate .36s var(--mjuk),opacity .14s}
+.sheet.open .opt{translate:0}.opt:nth-child(2){transition-delay:35ms}.opt:nth-child(3){transition-delay:70ms}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 66px);z-index:6;transform:translate(-50%,-8px);background:var(--toast);padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 #hap{position:fixed;left:-100px;top:-100px;width:1px;height:1px;opacity:0;pointer-events:none}
 /* Hjulet: en enda form som växer och krymper. Mitten är samma prick hela vägen. */
 :root{--mjuk:cubic-bezier(.32,.72,0,1)}
 #wheel{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:4;width:210px;height:210px;margin-left:-105px;border-radius:50%;
-  transform:scale(.2667);transform-origin:50% 100%;transition:transform .62s var(--mjuk),opacity .25s;touch-action:none;will-change:transform}
+  transform:scale(.2667);transform-origin:50% 100%;transition:transform .4s var(--mjuk),opacity .25s;touch-action:none;will-change:transform}
 #wheel.big{transform:scale(.86)}
 #wheel:not(.big).touch{transform:scale(.25)}
 #wheel.gone{opacity:0;pointer-events:none}
 #wheel::before{content:"";position:absolute;inset:-28px;border-radius:50%}
 #wheel:not(.big)::before{inset:-40px}
-#rds{position:absolute;inset:0;transform:scale(.72);opacity:0;transition:transform .62s var(--mjuk),opacity .16s,rotate .7s cubic-bezier(.3,1.3,.5,1)}
-#wheel.big #rds{transform:none;opacity:1;transition:transform .62s var(--mjuk),opacity .34s .1s,rotate .7s cubic-bezier(.3,1.3,.5,1)}
+#rds{position:absolute;inset:0;transform:scale(.72);opacity:0;transition:transform .4s var(--mjuk),opacity .12s,rotate .4s cubic-bezier(.3,1.3,.5,1)}
+#wheel.big #rds{transform:none;opacity:1;transition:transform .4s var(--mjuk),opacity .24s .05s,rotate .4s cubic-bezier(.3,1.3,.5,1)}
 #wheel .rd{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--dim);transition:background .15s}
 #wheel .rd.r{background:var(--read)}
 #wheel .rd.c{background:var(--fg);transition:none;animation:dot .22s ease-out}
 #wheel .rd.c.again{animation:dot2 .22s ease-out}
 @keyframes dot{0%{transform:scale(1.9)}100%{transform:scale(1)}}
 @keyframes dot2{0%{transform:scale(1.9)}100%{transform:scale(1)}}
-#knob{position:absolute;left:63px;top:63px;width:84px;height:84px;border-radius:50%;background:var(--fg);display:grid;place-items:center;transform:scale(.223);transition:transform .62s var(--mjuk),background .4s}
+#knob{position:absolute;left:63px;top:63px;width:84px;height:84px;border-radius:50%;background:var(--fg);display:grid;place-items:center;transform:scale(.223);transition:transform .4s var(--mjuk),background .4s}
 #wheel.big #knob{background:var(--knob);transform:none}
 #wheel.big #knob.down{transform:scale(.94);transition:transform .12s ease-out}
 #wheel.big #knob.fire{animation:pop .28s cubic-bezier(.34,1.6,.64,1)}
@@ -321,13 +349,13 @@ body.reading #cap{opacity:1}
 .view.root{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 .view.root.room{padding-bottom:100vh;padding-bottom:100lvh}
 .p{transition:box-shadow .3s var(--ease)}
-.p>.row,.p>.txt,.p>.imgs,.p>.tag,.p>.mv,.caught,.view.root>.sec{transition:opacity .3s var(--ease)}
-.p>.card,.p>.q{transition:transform .14s var(--ease),opacity .3s var(--ease)}
-.p>.rcn{transition:color .25s var(--ease),opacity .3s var(--ease)}
-body.reading .p.wn>:not(.acc):not(.rep),body.reading .ri.wn,body.reading .caught.wn,body.reading .sec.wn{opacity:.3}
+.p>.row,.p>.trad,.p>.txt,.p>.imgs,.p>.tag,.p>.mv,.caught,.view.root>.sec{transition:opacity .16s var(--ease)}
+.p>.card,.p>.q{transition:transform .14s var(--ease),opacity .16s var(--ease)}
+.p>.rcn{transition:color .25s var(--ease),opacity .16s var(--ease)}
+body.steg:not(.lyft) :is(.p,.p>*,.ri,.caught,.sec,.pe){transition:none !important}
+body.reading .p.wn>:not(.acc):not(.rep),body.reading .ri.wn,body.reading .caught.wn,body.reading .sec.wn,body.reading .pe.wn{opacity:.3}
 body.reading .p.wx>:not(.acc):not(.rep),body.reading .ri.wx,body.reading .caught.wx,body.reading .sec.wx,body.reading .ri.all{opacity:0}
 body.reading .p.wx{box-shadow:inset 0 -1px 0 transparent}
-body.reading .ri{transition-delay:0s}
 body.reading .p:has(.ri.wx){box-shadow:inset 0 -1px 0 transparent}
 body.reading .wn .imgs,body.reading .wn .card,body.reading .wn .av2{filter:grayscale(1)}
 .view.spring,#reader.spring{transition:transform .55s cubic-bezier(.34,1.45,.64,1) !important}
@@ -344,7 +372,7 @@ body *{font-size:17px !important;line-height:1.35 !important}
 .mv,.p.fb,#note{font-variant-numeric:tabular-nums lining-nums}
 /* Som The Athletic: inläggen i Newsreader, allt runt omkring i Libre Franklin 14 px. Namn, tid, antal svar,
    delat av, namn och tid i citat och svar, och länkens källa. Färgerna är oförändrade. */
-.by span,.p:not(.fb) .tag,.p:not(.fb) .tag *,.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rt .h,.p:not(.fb) .rcn,.p:not(.fb) .rc,
+.pe span,.akt,.akt span,.part .nr,.part .nr span,.p:not(.fb) .tm span,.opt,.by span,.p:not(.fb) .tag,.p:not(.fb) .tag *,.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rt .h,.p:not(.fb) .rcn,.p:not(.fb) .rc,
 .q .t2,.q .t2 *,.card .t2,.ri .rh .n,.ri .rh .h{font-family:"Libre Franklin",-apple-system,system-ui,sans-serif !important;font-size:14px !important;line-height:20px !important;font-variant-numeric:tabular-nums lining-nums}
 /* Samma sans överallt runt innehållet: rubriker, Du är ikapp, knappar, notiser och fotbollens etiketter */
 .p:not(.fb) .who .n,.p:not(.fb) .who .h,.rt .h,.rcn,.q .t2,.q .t2 *,.ri .rh,.ri .rh *,.ri.all,.p>.tag,.view .sec,#rin .sec,.caught,.caught *,
@@ -373,11 +401,10 @@ body *{font-size:17px !important;line-height:1.35 !important}
 <div id="topbtn"></div>
 <div id="views"></div>
 <div id="wheel"><div id="rds"></div><div id="knob"><i id="led"></i></div></div>
-<div class="sheet" id="sheet"><div class="panel"><div class="grab"></div>
-  <button class="opt" data-o="save">Spara</button><button class="opt" data-o="share">Dela</button><button class="opt" data-o="hide">Dölj sådana här</button>
+<div class="sheet" id="sheet"><div class="panel">  <button class="opt" data-o="save">Spara</button><button class="opt" data-o="share">Dela</button><button class="opt" data-o="hide">Dölj sådana här</button>
 </div></div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798816249000"></script>
+<script src="app.js?v=1798817591000"></script>
 
 <div id="login"><form id="lform" autocomplete="on">
   <div class="lt">Bluesky</div>
@@ -395,5 +422,5 @@ body *{font-size:17px !important;line-height:1.35 !important}
 #login input{font:17px -apple-system,system-ui;padding:12px 14px;border-radius:8px;border:0;background:var(--surf);color:var(--fg);outline:none}
 #login button{font:17px -apple-system,system-ui;padding:12px;border-radius:22px;border:0;background:var(--knob);color:#000;margin-top:8px}
 </style>
-<script src="app2.js?v=1798816249000"></script>
+<script src="app2.js?v=1798817591000"></script>
 </body></html>
