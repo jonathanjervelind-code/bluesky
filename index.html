@@ -4,7 +4,7 @@
 <!-- Säkerhet: bara appens egna filer får köra kod. Skript ligger därför i egna filer, aldrig direkt i sidan. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; manifest-src 'self'; base-uri 'none'; form-action 'none'; media-src 'self' data: blob: https:; connect-src 'self' https://bsky.social https://*.host.bsky.network https://site.api.espn.com https://sports.core.api.espn.com">
 <meta name="referrer" content="no-referrer">
-<script src="start.js?v=1798825070000"></script>
+<script src="start.js?v=1798825781000"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#080808" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
 <link rel="manifest" href="app.webmanifest">
-<link rel="apple-touch-icon" href="icon.png?v=1798825070000">
+<link rel="apple-touch-icon" href="icon.png?v=1798825781000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 <title>News</title>
@@ -138,7 +138,8 @@ html,body{min-height:100vh;min-height:100lvh}
 .tag{font-size:15px;line-height:22px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;flex:none;display:flex;align-items:center;gap:6px}
 .tag .rp{width:15px;height:15px;flex:none}
 .q.ctx{text-align:left;margin-bottom:0}
-.q.ctx .t1{-webkit-line-clamp:3;color:var(--sub)}
+.q .imgs,.q .card,.ri .imgs,.ri .card{margin-top:8px}
+.q.ctx>.t1{-webkit-line-clamp:3;color:var(--sub)}
 .av{width:32px;height:32px;border-radius:50%;background:var(--av) center/cover no-repeat;flex:none}
 .big .av{width:44px;height:44px}
 .who .n{font-size:17px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -161,8 +162,8 @@ html,body{min-height:100vh;min-height:100lvh}
 .card .t1{font-family:"Newsreader",ui-serif,"New York",Georgia,serif;font-size:17px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card .t2{font-size:15px;color:var(--sub)}
 .q{display:block;width:100%;margin-top:12px;padding:12px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--edge)}
-.q .t2{font-size:15px;color:var(--sub)}
-.q .t1{font-family:"Newsreader",ui-serif,"New York",Georgia,serif;font-size:15px;line-height:1.35;margin-top:4px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.q>.t2{font-size:15px;color:var(--sub)}
+.q>.t1{font-family:"Newsreader",ui-serif,"New York",Georgia,serif;font-size:15px;line-height:1.35;margin-top:4px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .rc{font-size:15px;color:var(--sub);margin-top:12px}
 .sec{font-size:15px;color:var(--sub);margin:28px 0 0}
 .caught{display:flex;align-items:center;gap:12px;padding:20px 0;font-size:15px;color:var(--sub)}
@@ -190,7 +191,7 @@ body{transition:opacity .45s var(--ease)}
 .who:active .av{transform:scale(.94)}
 /* Typografi: allt i Newsreader, en storlek. Hierarkin skapas med färg. */
 .p:not(.fb),.prof,.view .sec,#rin .sec,.caught,.empty,.opt,.toast{font-family:"Newsreader",ui-serif,"New York",Georgia,serif}
-.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rc,.p:not(.fb) .tag,.q .t1,.q .t2,.card .t1,.card .t2,.view .sec,#rin .sec,.caught,.empty,.prof .n,.prof .h,.prof .b,.prof .s{font-size:17px;line-height:1.35}
+.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rc,.p:not(.fb) .tag,.q>.t1,.q>.t2,.card .t1,.card .t2,.view .sec,#rin .sec,.caught,.empty,.prof .n,.prof .h,.prof .b,.prof .s{font-size:17px;line-height:1.35}
 .p:not(.fb) .who{gap:8px;align-items:center;min-width:0;flex:0 1 auto}
 .p:not(.fb) .row{gap:0}
 .p:not(.fb) .who .n{flex:0 1 auto;max-width:none;min-width:0}
@@ -199,7 +200,7 @@ body{transition:opacity .45s var(--ease)}
 /* Namn 70 % vitt, tid och metadata 50 % */
 :root{--name:rgba(245,245,243,.7)}
 @media (prefers-color-scheme: light){:root{--name:rgba(12,12,12,.7)}}
-.p:not(.fb) .who .n,.q .t2 .qn{color:var(--name)}
+.p:not(.fb) .who .n,.q>.t2 .qn{color:var(--name)}
 .p:not(.big):not(.fb) .rc{margin-top:8px}
 .mrow .mlv{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub);margin-bottom:4px}
 .mrow .mlv .live{margin:0}
@@ -234,7 +235,7 @@ body{transition:opacity .45s var(--ease)}
 /* Utfällt: en tunn ring i personens färg */
 .pd.big.on{background:transparent !important;box-shadow:inset 0 0 0 1.5px var(--c,var(--fg));color:var(--name) !important}
 .cv .ri{opacity:1;transform:none}
-.q .t2 .pdw,.ri .rh .pdw{margin-right:0}
+.q>.t2 .pdw,.ri .rh .pdw{margin-right:0}
 .ri .rh{align-items:center;gap:8px}
 /* Namnraden är alltid lika hög som ringen, så texten börjar på samma höjd med eller utan svar */
 .rt{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none;padding-left:12px}
@@ -245,11 +246,11 @@ body{transition:opacity .45s var(--ease)}
 .p > .tag{display:flex;align-items:center;gap:6px;color:var(--sub);max-width:none;margin-bottom:4px}
 /* Svar och citat: ett streck till vänster i stället för en ruta */
 .q{padding:0 0 0 14px;border-radius:0;box-shadow:inset 1px 0 0 var(--edge);margin-top:8px}
-.q .t2{display:flex;align-items:center;gap:8px;height:24px}
-.q .t2 .qn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.q .t2 .qt{margin-left:auto;padding-left:12px;color:var(--sub);flex:none}
-.q .t1{margin-top:8px}
-.q.full .t1{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap}
+.q>.t2{display:flex;align-items:center;gap:8px;height:24px}
+.q>.t2 .qn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q>.t2 .qt{margin-left:auto;padding-left:12px;color:var(--sub);flex:none}
+.q>.t1{margin-top:8px}
+.q.full>.t1{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap}
 /* Matchraden */
 .p.fb{border-bottom:1px solid var(--line)}
 .rad{display:grid;grid-template-columns:24px minmax(0,1fr) auto minmax(0,1fr) 24px;gap:12px;align-items:center;width:100%;height:64px;cursor:pointer}
@@ -406,16 +407,16 @@ body *{font-size:17px !important;line-height:1.35 !important}
 /* Som The Athletic: inläggen i Newsreader, allt runt omkring i Libre Franklin 14 px. Namn, tid, antal svar,
    delat av, namn och tid i citat och svar, och länkens källa. Färgerna är oförändrade. */
 #ptx,.ri.all span,.pe span,.akt,.akt span,.part .nr,.part .nr span,.p:not(.fb) .tm span,.opt,.by span,.p:not(.fb) .tag,.p:not(.fb) .tag *,.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rt .h,.p:not(.fb) .rcn,.p:not(.fb) .rc,
-.q .t2,.q .t2 *,.card .t2,.ri .rh .n,.ri .rh .h{font-family:"Libre Franklin",-apple-system,system-ui,sans-serif !important;font-size:14px !important;line-height:20px !important;font-variant-numeric:tabular-nums lining-nums}
+.q>.t2,.q>.t2 *,.card .t2,.ri .rh .n,.ri .rh .h{font-family:"Libre Franklin",-apple-system,system-ui,sans-serif !important;font-size:14px !important;line-height:20px !important;font-variant-numeric:tabular-nums lining-nums}
 /* Samma sans överallt runt innehållet: rubriker, Du är ikapp, knappar, notiser och fotbollens etiketter */
-.p:not(.fb) .who .n,.p:not(.fb) .who .h,.rt .h,.rcn,.q .t2,.q .t2 *,.ri .rh,.ri .rh *,.ri.all,.p>.tag,.view .sec,#rin .sec,.caught,.caught *,
+.p:not(.fb) .who .n,.p:not(.fb) .who .h,.rt .h,.rcn,.q>.t2,.q>.t2 *,.ri .rh,.ri .rh *,.ri.all,.p>.tag,.view .sec,#rin .sec,.caught,.caught *,
 .p.big .rc,.prof .h,.prof .s,.opt,.toast,.mrow .mlv,.p.fb>.mlv,.ks .kv span:nth-child(2),#note{
   font-family:"Libre Franklin",-apple-system,system-ui,sans-serif !important;font-size:14px !important;line-height:20px !important}
 /* Brödtexten i samma storlek och radavstånd som The Athletic, uppmätt i deras app:
    versalhöjd 13 px och 26,6 px mellan raderna. Det blir Newsreader i 18 px med 26,6 px radavstånd. */
-.txt,.q .t1,.prof .b,.card .t1{font-size:18px !important;line-height:22.5px !important}
+.txt,.q>.t1,.prof .b,.card .t1{font-size:18px !important;line-height:22.5px !important}
 /* Samma etta överallt i sansen: proportionella siffror, inte tabellsiffror med fot */
-.p:not(.fb) .tag,.p:not(.fb) .tag *,.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rt .h,.p:not(.fb) .rcn,.p:not(.fb) .rc,.q .t2,.q .t2 *,.card .t2,.ri .rh .n,.ri .rh .h{font-variant-numeric:proportional-nums lining-nums !important}
+.p:not(.fb) .tag,.p:not(.fb) .tag *,.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rt .h,.p:not(.fb) .rcn,.p:not(.fb) .rc,.q>.t2,.q>.t2 *,.card .t2,.ri .rh .n,.ri .rh .h{font-variant-numeric:proportional-nums lining-nums !important}
 /* iPhone skickar bara tryck till sådant som ser tryckbart ut: länkar, inlägg, svar och citat */
 .ln,.p,.rcn,.ri,.q,.card,[data-open],[data-post],[data-thr],[data-profile]{cursor:pointer}
 /* Svar som eget steg i hjulet: samma streck och indrag som under inlägget. Inlägget visar inte svaren en gång till. */
@@ -439,7 +440,7 @@ body *{font-size:17px !important;line-height:1.35 !important}
 <div class="sheet" id="sheet"><div class="panel">  <button class="opt" data-o="save">Spara</button><button class="opt" data-o="share">Dela</button><button class="opt" data-o="hide">Dölj sådana här</button>
 </div></div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798825070000"></script>
+<script src="app.js?v=1798825781000"></script>
 
 <div id="login"><form id="lform" autocomplete="on">
   <div class="lt">Bluesky</div>
@@ -457,5 +458,5 @@ body *{font-size:17px !important;line-height:1.35 !important}
 #login input{font:17px -apple-system,system-ui;padding:12px 14px;border-radius:8px;border:0;background:var(--surf);color:var(--fg);outline:none}
 #login button{font:17px -apple-system,system-ui;padding:12px;border-radius:22px;border:0;background:var(--knob);color:#000;margin-top:8px}
 </style>
-<script src="app2.js?v=1798825070000"></script>
+<script src="app2.js?v=1798825781000"></script>
 </body></html>

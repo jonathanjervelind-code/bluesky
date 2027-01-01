@@ -8,6 +8,11 @@ function send(a){ if (pend){ var p = pend; pend = null; p(a) } else q.push(a) }
 function waitTap(cb){ if (q.length){ cb(q.shift()); return } pend = cb }
 function toast(t){ var el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(function(){ el.classList.remove("show") }, 1800) }
 
+// Inlägget som citeras eller besvaras: namn, text och allt som hör till, alltså även bilder, film och länkar
+function qH(x, cls){
+  return '<div class="q' + cls + '" role="button" data-post="' + escH(x.uri) + '"><div class="t2">' + dotH(x.avatar, x.did) + '<span class="qn"' + prof(x.did) + '>' + escH(x.name) + '</span>' + (x.time ? '<span class="qt">' + escH(x.time) + '</span>' : '') + '</div>' +
+    (x.text ? '<div class="t1">' + escH(x.text) + '</div>' : '') + embedH(x.embed) + '</div>'
+}
 function embedH(e){
   if (!e) return ""
   var h = ""
@@ -20,7 +25,8 @@ function embedH(e){
   }
   if (e.link) h += '<button class="card" data-open="' + escH(e.link.url) + '">' + (e.link.thumb ? '<div class="ct"' + bg(e.link.thumb) + '></div>' : '') +
     '<div class="cx"><div class="t1">' + escH(e.link.title) + '</div><div class="t2">' + escH(e.link.host) + '</div></div></button>'
-  if (e.quote) h += '<button class="q" data-post="' + escH(e.quote.uri) + '"><div class="t2">' + dotH(e.quote.avatar, e.quote.did) + '<span class="qn"' + prof(e.quote.did) + '>' + escH(e.quote.name) + '</span>' + (e.quote.time ? '<span class="qt">' + escH(e.quote.time) + '</span>' : '') + '</div><div class="t1">' + escH(e.quote.text) + '</div></button>'
+  if (e.gone) h += '<div class="rc">Inlägget går inte att visa</div>'
+  if (e.quote) h += qH(e.quote, "")
   return h
 }
 function postH(p, big){
@@ -34,7 +40,7 @@ function postH(p, big){
   return '<div class="p' + (big ? ' big' : '') + '" data-uri="' + escH(p.uri) + '">' + '<div class="row">' +
     (by && p.repostBy ? twoH(p) : dotH(p.avatar, p.did)) + '<button class="who" data-profile="' + escH(p.did) + '"><span class="n">' + escH(p.name) + '</span>' + (big ? '<span class="h">@' + escH(p.handle) + '</span>' : '') + '</button>' + by +
     (big ? '' : '<span class="rt"><span class="h">' + escH(p.time) + '</span></span>') + '</div>' +
-    (p.parent && !big ? '<button class="q ctx" data-post="' + escH(p.parent.uri) + '"><div class="t2">' + dotH(p.parent.avatar, p.parent.did) + '<span class="qn"' + prof(p.parent.did) + '>' + escH(p.parent.name) + '</span>' + (p.parent.time ? '<span class="qt">' + escH(p.parent.time) + '</span>' : '') + '</div><div class="t1">' + escH(p.parent.text) + '</div></button>' : '') +
+    (p.parent && !big ? qH(p.parent, ' ctx') : '') +
     (p.thread && !big ? tradH(p) : '<div class="txt">' + txtH(p) + '</div>' + embedH(p.embed)) +
     // Antal svar under inlägget, samma avstånd som mellan namn och text
     (p.replies && !big ? '<div class="rcn" data-thr="' + escH(p.uri) + '">' + p.replies + (p.replies === 1 ? ' reply' : ' replies') + '</div>' : '') +
@@ -66,7 +72,7 @@ function toggleThr(el){
 var THR = {}
 function riH(r, i){
   PD[r.uri] = r; AU[r.did] = { name: r.name, handle: r.handle, avatar: r.avatar }
-  return '<div class="ri" data-post="' + escH(r.uri) + '" style="--i:' + i + '"><div class="rh">' + dotH(r.avatar, r.did) + '<span class="n"' + prof(r.did) + '>' + escH(r.name) + '</span><span class="h">' + escH(r.time) + '</span></div><div class="txt">' + txtH(r) + '</div></div>'
+  return '<div class="ri" data-post="' + escH(r.uri) + '" style="--i:' + i + '"><div class="rh">' + dotH(r.avatar, r.did) + '<span class="n"' + prof(r.did) + '>' + escH(r.name) + '</span><span class="h">' + escH(r.time) + '</span></div>' + (r.text ? '<div class="txt">' + txtH(r) + '</div>' : '') + embedH(r.embed) + '</div>'
 }
 function thrH(uri, cls){
   var t = THR[uri], h = t.list.slice(0, t.n).map(riH).join("")
@@ -888,7 +894,7 @@ function show(d){
   if (d.view === "feed"){
     v = SECV.bsky || v
     // Sparad kopia visas direkt vid start. Den riktiga ersätter den bara om man inte hunnit röra listan.
-    if (!d.more && !d.__cached){ try { localStorage.setItem("swr:feed", JSON.stringify(Object.assign({}, d, { sedan: null }))) } catch (e) {} }
+    if (!d.more && !d.__cached){ try { localStorage.setItem("swr:feed2", JSON.stringify(Object.assign({}, d, { sedan: null }))) } catch (e) {} }
     if (!d.more && !d.__cached && v.__fromCache){ v.__fromCache = false; if (hasMoved("bsky")){ LOADING = false; return } }
     if (d.__cached) v.__fromCache = true
     // Samma inlägg som redan visas: rör ingenting, så blinkar inget
@@ -1565,8 +1571,9 @@ var DEL = (function(){
   document.addEventListener("touchend", slut); document.addEventListener("touchcancel", slut)
 })()
 
+try { localStorage.removeItem("swr:feed") } catch (e) {}
 STACK.push({ el: (function(){ var v = document.createElement("div"); v.className = "view root"; v.innerHTML = '<div class="ld"></div>'; $("views").appendChild(v); return v })(), label: "Flöde" })
 SECV.bsky = STACK[0].el
-;(function(){ var c = swrGet("feed"); if (c && c.posts && c.posts.length){ c.__cached = true; c.more = false; show(c) } })()
+;(function(){ var c = swrGet("feed2"); if (c && c.posts && c.posts.length){ c.__cached = true; c.more = false; show(c) } })()
 // Sidorna byggs när appen är i ro, så att starten inte hackar
 ;(window.requestIdleCallback || function(f){ setTimeout(f, 1800) })(function(){ if (ORDER.length < 2) return; secEl("fotboll"); setTimeout(function(){ secEl("explore") }, 400) }, { timeout: 3000 })

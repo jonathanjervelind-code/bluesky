@@ -75,8 +75,8 @@ function embedOf(e) {
     return { link: { url: x.uri, title: x.title || x.uri, host, thumb: x.thumb || "" } }
   }
   if (t.startsWith("app.bsky.embed.video")) return { images: [{ src: e.thumbnail || "", w: +(e.aspectRatio && e.aspectRatio.width) || undefined, h: +(e.aspectRatio && e.aspectRatio.height) || undefined, video: true, play: e.playlist || "" }] }
-  if (t.startsWith("app.bsky.embed.recordWithMedia")) { const m = embedOf(e.media) || {}; m.quote = quoteOf(e.record && e.record.record); return m }
-  if (t.startsWith("app.bsky.embed.record")) return { quote: quoteOf(e.record) }
+  if (t.startsWith("app.bsky.embed.recordWithMedia")) { const m = embedOf(e.media) || {}; return { ...recordOf(e.record && e.record.record), ...m } }
+  if (t.startsWith("app.bsky.embed.record")) return recordOf(e.record)
   return null
 }
 // Namn utan emojis. Blir inget kvar används användarnamnet.
@@ -86,7 +86,20 @@ function nm(a) {
 }
 function quoteOf(r) {
   if (!r || !r.author || !r.value) return null
-  return { uri: r.uri, name: nm(r.author), did: r.author.did, handle: r.author.handle, text: r.value.text || ((r.embeds || []).map((e) => (e.external || (e.media && e.media.external) || {}).title).find(Boolean) || ""), time: ago(r.indexedAt || r.value.createdAt), avatar: r.author.avatar || "" }
+  return { uri: r.uri, name: nm(r.author), did: r.author.did, handle: r.author.handle, text: r.value.text || "", time: ago(r.indexedAt || r.value.createdAt), avatar: r.author.avatar || "", embed: inner((r.embeds || [])[0]) }
+}
+// Det som hör till ett citerat eller besvarat inlägg, men inte citat i citatet
+function inner(e) { const x = embedOf(e); if (!x) return null; const { quote, gone, ...rest } = x; return Object.keys(rest).length ? rest : null }
+// Det inbäddade är inte alltid ett inlägg: det kan vara ett flöde, en lista eller borttaget
+function recordOf(r) {
+  const q = quoteOf(r); if (q) return { quote: q }
+  if (!r) return null
+  const t = r.$type || ""
+  if (/viewNotFound|viewBlocked|viewDetached/.test(t)) return { gone: true }
+  const by = r.creator || {}, k = (r.uri || "").split("/").pop(), rec = r.record || {}
+  const typ = t.includes("generatorView") ? "feed" : t.includes("listView") ? "lists" : t.includes("starterPackView") ? "starter-pack" : ""
+  if (!typ || !by.handle) return null
+  return { link: { url: typ === "starter-pack" ? `https://bsky.app/starter-pack/${by.handle}/${k}` : `https://bsky.app/profile/${by.handle}/${typ}/${k}`, title: r.displayName || r.name || rec.name || "", host: nm(by), thumb: r.avatar || "" } }
 }
 
 // Bryt upp texten i bitar så länkar och @namn går att trycka på.
@@ -132,7 +145,7 @@ function feedItem(it) {
   const extra = {}
   if (it.reason && it.reason.$type && it.reason.$type.includes("reasonRepost")) { const by = it.reason.by; extra.repost = nm(by); extra.repostBy = { did: by.did, handle: by.handle, avatar: by.avatar || "" } }
   const par = it.reply && it.reply.parent
-  if (par && par.author) extra.parent = { uri: par.uri, did: par.author.did, handle: par.author.handle, name: nm(par.author), avatar: par.author.avatar || "", time: ago(par.indexedAt || (par.record && par.record.createdAt)), text: (par.record && par.record.text) || "" }
+  if (par && par.author) extra.parent = { uri: par.uri, did: par.author.did, handle: par.author.handle, name: nm(par.author), avatar: par.author.avatar || "", time: ago(par.indexedAt || (par.record && par.record.createdAt)), text: (par.record && par.record.text) || "", embed: inner(par.embed) }
   return postOf(it.post, extra)
 }
 
