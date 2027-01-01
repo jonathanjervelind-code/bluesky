@@ -972,14 +972,14 @@ document.addEventListener("click", function(e){
     var mb = e.target.closest("[data-mi]"); if (mb){ var mm = MBYID[mb.dataset.mi]; if (mm) openMatch(mm); return }
     if (e.target.closest("[data-season]")){ openSeason(); return }
   }
-  if (e.target.closest("#lb")){ $("lb").classList.remove("open"); setTimeout(function(){ $("lbi").style.backgroundImage = "" }, 250); return }
+  if (e.target.closest("#lb")){ if (IMGV) IMGV.close(); return }
   if ((b = e.target.closest("[data-play]"))){ playVideo(b); return }
-  if ((b = e.target.closest("[data-full]"))){ $("lbi").style.backgroundImage = 'url("' + b.dataset.full + '")'; $("lb").classList.add("open"); return }
+  if ((b = e.target.closest("[data-full]"))){ IMGV.open(b); return }
   if (e.target.closest("#back")){ popView(); return }
   var b
   if ((b = e.target.closest("[data-open]"))){
     // Webbappen: öppna i samma tryck, annars blir appen en tom sida när man kommer tillbaka
-    if (location.protocol.indexOf("http") === 0){ EXTW = window.open(b.dataset.open, "_blank"); return }
+    if (location.protocol.indexOf("http") === 0){ extOpen(b.dataset.open); return }
     send("open:" + b.dataset.open); return
   }
   if ((b = e.target.closest("[data-profile]"))){ openProfile(b.dataset.profile); return }
@@ -997,6 +997,11 @@ document.addEventListener("click", function(e){
   if ((b = e.target.closest(".p")) && !b.classList.contains("big")){ if (!b.classList.contains("fb")){ toggleThr(b); return } openPost(b.dataset.uri); return }
 })
 
+// Länkar öppnas ovanpå appen. I en app på hemskärmen gör iPhone det med vanliga länkar i samma fönster, medan nya fönster kan hamna i Safari.
+function extOpen(u){
+  if (!navigator.standalone){ EXTW = window.open(u, "_blank"); return }
+  var a = document.createElement("a"); a.href = u; a.rel = "noreferrer"; document.body.appendChild(a); a.click(); a.remove()
+}
 // ----- Klick som på en gammal iPod -----
 var AC = null, CLICK = null
 function audioOn(){
@@ -1039,9 +1044,10 @@ function pv(){ return PV || rootV() }
 // Hjulet bakåt förbi toppen: innehållet glider ner trögt, som när man drar med fingret
 function pullDot(raw){ PULLRAW = Math.max(0, raw); pullTo(Math.round(110 * (1 - Math.exp(-PULLRAW / 150))), false) }
 function pullTo(px, dotOnly){
+  PVY = null; PSPIN = false
   var v = pv(), d = $("pull"), arm = px >= 64, t = Math.min(1, px / 64)
   PULLD = px; clearTimeout(PT)
-  if (!dotOnly){ v.classList.remove("spring"); v.style.transition = "none"; v.style.transform = px ? "translateY(" + (WB ? px * .45 : px).toFixed(1) + "px)" : "" }
+  if (!dotOnly){ v.classList.remove("spring"); v.style.transition = "none"; v.style.transform = px ? "translateY(" + (px * (WB ? .2 : .4)).toFixed(1) + "px)" : "" }
   // Samma som i A Record: en prick växer, delar sig i fyra och snurrar med draget
   d.className = "drar"; d.style.opacity = Math.min(1, px / 12)
   d.style.setProperty("--s", Math.min(1, .36 + t * 1.6).toFixed(3))
@@ -1055,7 +1061,7 @@ function ihop(d){ PR += 200; d.style.setProperty("--r", PR.toFixed(1) + "deg"); 
 var PT = 0, PSTART = 0, PSPIN = false
 function pullRelease(){
   var v = pv(), d = $("pull"), go = ARMED, sub = PV && PV !== rootV() ? PV : null
-  v.style.transition = ""; v.classList.add("spring"); v.style.transform = ""
+  v.style.transition = ""; v.classList.add("spring"); v.style.transform = go ? "translateY(22px)" : ""; if (go) PVY = v
   PULLD = 0; ARMED = false; PULLRAW = 0
   if (go){
     plopp(); PSPIN = true; PSTART = Date.now(); d.className = "ladd"; ihop(d); clearTimeout(PT); PT = setTimeout(pullDone, 9000)
@@ -1065,14 +1071,16 @@ function pullRelease(){
     else if (SECTION === "fotboll") loadPL().then(function(){ swrSet("pl", PL); drawFoot(true) }).catch(function(){}).then(pullDone)
     else { LOADING = true; send("feed") }
   } else pullHide()
-  setTimeout(function(){ v.classList.remove("spring") }, 600)
+  if (!go) setTimeout(function(){ v.classList.remove("spring") }, 600)
   return go
 }
 // Klart: de fyra går ihop till en igen och försvinner. Snurrar alltid minst ett helt varv så att det aldrig blinkar till.
 function pullDone(){
   if (!PSPIN) return
-  PSPIN = false; clearTimeout(PT); PT = setTimeout(pullHide, Math.max(0, 700 - (Date.now() - PSTART)))
+  PSPIN = false; clearTimeout(PT); PT = setTimeout(function(){ pullUpp(); pullHide() }, Math.max(0, 700 - (Date.now() - PSTART)))
 }
+var PVY = null
+function pullUpp(){ var v = PVY; PVY = null; if (!v) return; v.classList.add("spring"); v.style.transform = ""; setTimeout(function(){ if (!PVY) v.classList.remove("spring") }, 600) }
 function pullHide(){
   var d = $("pull"); if (d.className === "drar") ihop(d); d.className = ""; d.style.opacity = 0
 }
@@ -1113,7 +1121,7 @@ function stops(){ return Array.prototype.slice.call(rootV().querySelectorAll(".p
 function edge(){ var v = rootV(); return v.getBoundingClientRect().top + (parseFloat(getComputedStyle(v).paddingTop) || 0) }
 // Där innehållet börjar. I Explorer hör rubriken till första inlägget under den.
 function headOf(el){ var s = el.previousElementSibling, h = null; if (!el.classList.contains("p")) return null; while (s && (s.classList.contains("sec") || s.classList.contains("pe"))){ h = s; s = s.previousElementSibling } return h }
-function offOf(el){ var h = headOf(el); if (h) return h.getBoundingClientRect().top - edge(); return el.getBoundingClientRect().top + (parseFloat(getComputedStyle(el).paddingTop) || 0) - edge() }
+function offOf(el){ var h = headOf(el); if (h) return h.getBoundingClientRect().top - edge() + (h.classList.contains("pe") ? 52 : 0); return el.getBoundingClientRect().top + (parseFloat(getComputedStyle(el).paddingTop) || 0) - edge() }
 // Där inläggets egen del slutar, innan svaren tar vid
 function endOf(el){ var x = el.classList.contains("p") && el.querySelector(":scope > .cv .ri, :scope > .acc.open .ri"); return x ? x.getBoundingClientRect().top : el.getBoundingClientRect().bottom }
 function topIdx(){ var all = stops(), e = edge() + 40, i = 0; while (i < all.length - 1 && endOf(all[i]) <= e) i++; return i }
@@ -1121,6 +1129,7 @@ function topIdx(){ var all = stops(), e = edge() + 40, i = 0; while (i < all.len
 var MARKED = [], OWN = -1
 function unmark(){ MARKED.forEach(function(x){ x.classList.remove("wn", "wx") }); MARKED = [] }
 function mark(){
+  document.body.classList.toggle("topp", rootV().scrollTop < 30)
   var all = stops(), el = all[CUR], now = [], nx = all[CUR + 1]; if (!el){ unmark(); return }
   var lim = el.classList.contains("fb") ? 12 : el.classList.contains("p") && nx && nx.classList.contains("ri") ? 3 : 2
   for (var i = CUR + 1; i < Math.min(all.length, CUR + 14); i++){
@@ -1142,11 +1151,13 @@ function render(){
 function goTo(i){ CUR = Math.max(0, Math.min(stops().length - 1, i)); render() }
 // Långa inlägg kan man rulla med fingret medan hjulet är öppet. Hjulet fortsätter därifrån.
 var SRAF = 0
+// Sidan får aldrig ligga snett i sidled
+document.addEventListener("scroll", function(e){ var v = e.target; if (v.classList && v.classList.contains("view") && v.scrollLeft) v.scrollLeft = 0 }, true)
 document.addEventListener("scroll", function(e){
   var v = e.target; if (STACK.length !== 1 || v !== rootV()) return
   if (!WB){ if (v.classList.contains("room")) unroom(v); return }
   if (Math.abs(v.scrollTop - OWN) < 2 || SRAF) return
-  SRAF = requestAnimationFrame(function(){ SRAF = 0; if (!WB) return; var i = topIdx(); if (i !== CUR){ CUR = i; mark(); ring() } })
+  SRAF = requestAnimationFrame(function(){ SRAF = 0; if (!WB) return; var i = topIdx(); document.body.classList.toggle("topp", v.scrollTop < 30); if (i !== CUR){ CUR = i; mark(); ring() } })
 }, true)
 // Plats under sista inlägget så att det når toppen. Tas bort först när det inte märks.
 function unroom(v){
@@ -1257,10 +1268,11 @@ function toTop(){
 }
 
 ;(function(){
-  var w = $("wheel"), a0 = null, acc = 0, moved = 0, onKnob = false, ht2 = null, held = false, vel = 0, vt = 0, upp = false   // upp: fingret landade högst upp på hjulet
+  var w = $("wheel"), a0 = null, acc = 0, moved = 0, onKnob = false, ht2 = null, held = false, vel = 0, vt = 0, sx = 0, lx = 0, sid = false, upp = false   // upp: fingret landade högst upp på hjulet
   function ang(t){ var r = w.getBoundingClientRect(); return Math.atan2(t.clientY - (r.top + r.height / 2), t.clientX - (r.left + r.width / 2)) * 180 / Math.PI }
   w.addEventListener("touchstart", function(e){
     e.preventDefault(); audioOn(); cancelAnimationFrame(RIDE); upp = false; vel = 0; vt = e.timeStamp; if (RRAF && !TW){ RBAS = ROT; rull(ROT, 40) }
+    sx = lx = e.touches[0].clientX; sid = false
     onKnob = !!e.target.closest("#knob"); a0 = ang(e.touches[0]); acc = 0; upp = !onKnob && Math.abs(a0 + 90) < 32; moved = 0; held = false
     if (STACK.length > 1){ clearTimeout(ht2); w.classList.add("touch"); return }
     w.classList.add("touch"); if (WB && onKnob) $("knob").classList.add("down")
@@ -1278,6 +1290,13 @@ function toTop(){
   w.addEventListener("touchmove", function(e){
     e.preventDefault()
     var mw = STACK.length > 1 && MWM && current().el.__wheel
+    if (!WB && STACK.length === 1 && a0 !== null && !held){
+      // Dra det lilla hjulet åt sidan: nästa del glider in. Hjulet följer med en bit.
+      var tx = e.touches[0].clientX, dx = tx - sx
+      if (!sid){ if (Math.abs(dx) < 8) return; clearTimeout(ht2); if (!DEL.start()){ a0 = null; return } sid = true; sx = tx; dx = 0; w.classList.add("sid") }
+      vel = vel * .5 + (tx - lx) / Math.max(4, e.timeStamp - vt) * .5; vt = e.timeStamp; lx = tx
+      DEL.move(dx * 2.4); w.style.translate = (70 * (1 - Math.exp(-Math.abs(dx) / 90)) * Math.sign(dx)).toFixed(1) + "px 0"; return
+    }
     if ((!WB && !mw) || a0 === null) return
     var a = ang(e.touches[0]), d = a - a0
     if (d > 180) d -= 360; if (d < -180) d += 360
@@ -1299,11 +1318,13 @@ function toTop(){
     while (acc <= -28){ acc += 28; mw ? mw(-1) : step(-1) }
     turn(d)
   }, {passive:false})
-  w.addEventListener("touchcancel", function(){ clearTimeout(ht2); w.classList.remove("touch"); $("knob").classList.remove("down"); a0 = null; twist(0); ARMED = false; if (PULLD) pullRelease() })
+  w.addEventListener("touchcancel", function(){ if (sid){ sid = false; w.classList.remove("sid"); w.style.translate = ""; DEL.end(0) } clearTimeout(ht2); w.classList.remove("touch"); $("knob").classList.remove("down"); a0 = null; twist(0); ARMED = false; if (PULLD) pullRelease() })
   w.addEventListener("touchend", function(e){
     e.preventDefault(); clearTimeout(ht2)
     w.classList.remove("touch"); $("knob").classList.remove("down")
     if (held){ held = false; a0 = null; return }
+    if (sid){ sid = false; a0 = null; w.classList.remove("sid"); w.style.translate = ""; DEL.end(e.timeStamp - vt < 100 ? vel : 0); return }
+    if (a0 === null) return
     if (STACK.length > 1){
       var cv = current().el
       if (moved < 8){ if (!MWM){ if (cv.__wheelOpen){ cv.__wheelOpen(); tick(.3) } } else if (onKnob && cv.__wheelClose) cv.__wheelClose() }
@@ -1318,71 +1339,173 @@ function toTop(){
   }, {passive:false})
 })()
 
-// Svep. Sidan följer fingret från första millimetern.
-// Inne i ett inlägg eller en profil: dra åt höger för att gå tillbaka.
-// I flödet: dra åt sidan för att växla mellan alla och Arsenal.
+// Bilden växer från sin plats till helskärm. Nyp eller dubbeltryck för att zooma, dra undan eller tryck för att stänga.
+// Har inlägget flera bilder sveper man mellan dem.
+var IMGV = (function(){
+  var lb = $("lb"), im = $("lbz"), bk = $("lbb"), dt = $("lbd"), L = [], n = 0, W = 0, H = 0, VW = 0, VH = 0, S = 1, X = 0, Y = 0, g = null, lt = 0, lp = null, tap = 0, busy = false, anim = 0, token = 0
+  var EZ = "cubic-bezier(.32,.72,0,1)"
+  function put(tr){ cancelAnimationFrame(anim); im.style.transition = tr ? "transform " + tr + "ms " + EZ + ",clip-path " + tr + "ms " + EZ : "none"; im.style.transform = "translate3d(" + X + "px," + Y + "px,0) scale(" + S + ")" }
+  function size(w, h){ VW = lb.clientWidth; VH = lb.clientHeight; var k = Math.min(VW / w, VH / h); W = w * k; H = h * k; im.style.width = W + "px"; im.style.height = H + "px"; im.style.left = (VW - W) / 2 + "px"; im.style.top = (VH - H) / 2 + "px" }
+  function thumb(el){ return (el.style.backgroundImage.match(/url\("?([^")]+)/) || [])[1] || el.dataset.full }
+  // Där bilden sitter i inlägget, med samma beskärning
+  function home(el){
+    var q = el.getBoundingClientRect(), s = Math.max(q.width / W, q.height / H), ix = Math.max(0, (W * s - q.width) / 2 / s), iy = Math.max(0, (H * s - q.height) / 2 / s)
+    return { s: s, x: q.left + q.width / 2 - VW / 2, y: q.top + q.height / 2 - VH / 2, c: "inset(" + iy + "px " + ix + "px round " + 4 / s + "px)" }
+  }
+  function lim(){ return { x: Math.max(0, (W * S - VW) / 2), y: Math.max(0, (H * S - VH) / 2) } }
+  function cl(v, m){ return Math.max(-m, Math.min(m, v)) }
+  function gum(v, m){ var o = Math.abs(v) - m; return o > 0 ? Math.sign(v) * (m + 60 * (1 - Math.exp(-o / 120))) : v }
+  function load(el, cb){
+    var t = ++token, a = new Image(), src = thumb(el)
+    a.onload = function(){ if (t !== token) return; im.src = src; size(a.naturalWidth || 4, a.naturalHeight || 3); cb()
+      var f = new Image(); f.onload = function(){ if (t === token) im.src = f.src }; f.src = el.dataset.full }
+    a.onerror = function(){ if (t === token){ busy = false; if (!lb.classList.contains("open")) el.style.visibility = "" } }
+    a.src = src
+  }
+  function dots(){ dt.innerHTML = L.length > 1 ? L.map(function(_, k){ return '<i' + (k === n ? ' class="on"' : '') + '></i>' }).join("") : "" }
+  function open(el){
+    if (busy) return; busy = true
+    L = Array.prototype.slice.call(el.parentNode.querySelectorAll("[data-full]")); n = L.indexOf(el)
+    load(el, function(){
+      var h = home(el); S = h.s; X = h.x; Y = h.y; im.style.clipPath = h.c; put(0); lb.classList.add("open"); el.style.visibility = "hidden"; dots(); im.offsetWidth
+      S = 1; X = Y = 0; im.style.clipPath = "inset(0px 0px round 0px)"; bk.style.transition = "opacity .3s"; bk.style.opacity = 1; put(380); setTimeout(function(){ busy = false }, 200)
+    })
+  }
+  function close(){
+    if (busy && S === 1 && !lb.classList.contains("open")) return
+    clearTimeout(tap); var el = L[n], on = el && el.isConnected, h = on && home(el), q = on && el.getBoundingClientRect()
+    busy = true; dt.innerHTML = ""; bk.style.transition = "opacity .28s"; bk.style.opacity = 0
+    if (on && q.bottom > 0 && q.top < VH){ S = h.s; X = h.x; Y = h.y; im.style.clipPath = h.c; put(340) }
+    else { Y += VH; put(340) }
+    setTimeout(function(){ L.forEach(function(x){ x.style.visibility = "" }); token++; lb.classList.remove("open"); im.removeAttribute("src"); busy = false }, 340)
+  }
+  function go(d){
+    var nx = n + d; if (!L[nx]){ X = Y = 0; put(300); return }
+    busy = true; X = -d * (VW + 24); put(200)
+    setTimeout(function(){ L[n].style.visibility = ""; n = nx; L[n].style.visibility = "hidden"; load(L[n], function(){ S = 1; Y = 0; X = d * (VW + 24); im.style.clipPath = "none"; put(0); im.offsetWidth; X = 0; put(260); dots(); busy = false }) }, 190)
+  }
+  function settle(tr){ var s = Math.max(1, Math.min(5, S)); if (s !== S){ X *= s / S; Y *= s / S; S = s } var m = lim(); X = cl(X, m.x); Y = cl(Y, m.y); put(tr || 280) }
+  function zoomAt(px, py, s){ var cx = px - VW / 2, cy = py - VH / 2; X = cx - (cx - X) * s / S; Y = cy - (cy - Y) * s / S; S = s; settle(300) }
+  function start(t){ g = t.length > 1 ? { two: 1, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mx: (t[0].clientX + t[1].clientX) / 2, my: (t[0].clientY + t[1].clientY) / 2, s: S, x: X, y: Y, mv: 1 } : { px: t[0].clientX, py: t[0].clientY, x: X, y: Y, t: Date.now(), h: [], mv: 0 } }
+  lb.addEventListener("touchstart", function(e){ e.stopPropagation(); e.preventDefault(); if (busy) { g = null; return } var was = g && g.two; clearTimeout(tap); start(e.touches); if (was) g.mv = 1; var m = im.getBoundingClientRect(); if (anim){ cancelAnimationFrame(anim); anim = 0 } }, { passive: false })
+  lb.addEventListener("touchmove", function(e){
+    e.stopPropagation(); e.preventDefault(); if (!g || busy) return
+    var t = e.touches
+    if (g.two){
+      if (t.length < 2) return
+      var d = Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mx = (t[0].clientX + t[1].clientX) / 2, my = (t[0].clientY + t[1].clientY) / 2, s = g.s * d / g.d
+      s = s < 1 ? 1 - (1 - s) * .6 : s > 5 ? 5 + (s - 5) * .2 : s
+      S = s; X = mx - VW / 2 - (g.mx - VW / 2 - g.x) * s / g.s; Y = my - VH / 2 - (g.my - VH / 2 - g.y) * s / g.s; put(0)
+      bk.style.transition = "none"; bk.style.opacity = s < 1 ? Math.max(.2, s) : 1; return
+    }
+    var dx = t[0].clientX - g.px, dy = t[0].clientY - g.py
+    if (!g.mv){ if (Math.hypot(dx, dy) < 6) return; g.mv = Math.abs(dx) > Math.abs(dy) ? "x" : "y" }
+    g.h.push([t[0].clientX, t[0].clientY, e.timeStamp]); if (g.h.length > 5) g.h.shift()
+    if (S > 1.01){ var m = lim(); X = gum(g.x + dx, m.x); Y = gum(g.y + dy, m.y); put(0) }
+    else if (g.mv === "x"){ X = L[n + (dx < 0 ? 1 : -1)] ? dx : dx / 3; Y = 0; put(0) }
+    else { X = dx; Y = dy; var q = Math.min(1, Math.abs(dy) / 400), k = S; S = 1 - q * .25; put(0); S = k; bk.style.transition = "none"; bk.style.opacity = 1 - q * .8 }
+  }, { passive: false })
+  function end(e){
+    e.stopPropagation(); e.preventDefault(); if (!g || busy) return
+    if (e.touches.length){ start(e.touches); g.mv = S > 1.01 ? 1 : 0; return }
+    var q = g, h0 = q.h && q.h[0], h1 = q.h && q.h[q.h.length - 1], dt2 = h1 ? Math.max(8, h1[2] - h0[2]) : 1, fresh = h1 && e.timeStamp - h1[2] < 80, vx = fresh ? (h1[0] - h0[0]) / dt2 : 0, vy = fresh ? (h1[1] - h0[1]) / dt2 : 0; g = null
+    if (q.two){ if (S < .72){ close(); return } bk.style.opacity = 1; settle(); return }
+    if (!q.mv){
+      if (Date.now() - q.t > 350) return
+      // Två tryck zoomar in där man trycker, två till zoomar ut. Ett tryck stänger.
+      if (Date.now() - lt < 300 && Math.hypot(q.px - lp[0], q.py - lp[1]) < 40){ lt = 0; if (S > 1.01){ S = S; X = Y = 0; S = 1; put(300) } else zoomAt(q.px, q.py, Math.min(5, Math.max(2.5, VH / H * .999))); tick(.2); return }
+      lt = Date.now(); lp = [q.px, q.py]; if (S <= 1.01) tap = setTimeout(close, 300); return
+    }
+    if (S > 1.01){
+      var m = lim(); if (Math.abs(X) > m.x + 1 || Math.abs(Y) > m.y + 1){ settle(); return }
+      // Farten följer med en bit
+      X = cl(X + vx * 160, m.x); Y = cl(Y + vy * 160, m.y); im.style.transition = "transform .5s cubic-bezier(.15,.7,.2,1)"; im.style.transform = "translate3d(" + X + "px," + Y + "px,0) scale(" + S + ")"; return
+    }
+    if (q.mv === "x"){ if (Math.abs(X) > VW * .28 || Math.abs(vx) > .35) go(X < 0 ? 1 : -1); else { X = 0; put(260) } return }
+    if (Math.abs(Y) > 90 || Math.abs(vy) > .5) close(); else { X = Y = 0; bk.style.transition = "opacity .2s"; bk.style.opacity = 1; put(300) }
+  }
+  lb.addEventListener("touchend", end, { passive: false }); lb.addEventListener("touchcancel", end, { passive: false })
+  ;["gesturestart", "gesturechange"].forEach(function(k){ lb.addEventListener(k, function(e){ e.preventDefault() }) })
+  return { open: open, close: close, state: function(){ return { open: lb.classList.contains("open"), S: +S.toFixed(2), X: Math.round(X), Y: Math.round(Y), n: n } } }
+})()
+
+// Delarna: Fotboll, Bluesky, Explorer. Sidan följer fingret och nästa glider in bredvid. Körs från lilla hjulet och från ytor som inte är inlägg.
+var DEL = (function(){
+  var top, W, x = 0, EZ = "transform .34s cubic-bezier(.2,.8,.2,1)", busy = false
+  function nxt(d){ return ORDER[ORDER.indexOf(SECTION) + (d < 0 ? 1 : -1)] }
+  return {
+    start: function(){ if (busy) return false; top = current().el; W = innerWidth; x = 0; top.classList.add("drag"); return true },
+    move: function(dx){
+      var ns = nxt(dx); x = ns ? Math.max(-W, Math.min(W, dx)) : dx / 3
+      top.style.transform = "translateX(" + x + "px)"
+      ORDER.forEach(function(s){ var e = SECV[s]; if (e && e !== top && s !== ns){ e.classList.remove("peek"); e.style.transform = "" } })
+      if (ns){ var nb = secEl(ns); nb.classList.add("peek", "drag"); nb.style.transform = "translateX(" + (x + (dx < 0 ? W : -W)) + "px)" }
+    },
+    end: function(v){
+      var ns = nxt(x), nb = ns && SECV[ns], cur = top, go = ns && x && (Math.abs(x) > W * .3 || (Math.abs(v) > .4 && v * x > 0)), dir = x > 0 ? 1 : -1; busy = true
+      cur.classList.remove("drag"); cur.style.transition = EZ; if (nb){ nb.classList.remove("drag"); nb.style.transition = EZ }
+      if (go){ cur.style.transform = "translateX(" + dir * W + "px)"; nb.style.transform = "translateX(0px)"; tick(.3); setTimeout(function(){ setSection(ns); cur.style.transition = ""; busy = false }, 350) }
+      else { cur.style.transform = ""; if (nb) nb.style.transform = "translateX(" + (-dir * W) + "px)"; setTimeout(function(){ cur.style.transition = ""; if (nb){ nb.style.transition = ""; nb.classList.remove("peek"); nb.style.transform = "" } busy = false }, 350) }
+    }
+  }
+})()
+
+// Svep i sidled. Inne i en sida: åt höger går tillbaka. På ett inlägg: höger sparar, vänster delar. Annars byter man del.
 ;(function(){
-  var x0, y0, lx, lock = null, top, under, W, hist = []
-  function ease(el, on){ el.classList.toggle("drag", !on) }
+  var x0, y0, lx, lock = null, top, under, W, hist = [], P = null, q = 0, full = false, ic = $("dra")
+  var IS = '<path d="M7.5 5h9v14L12 15.5 7.5 19z"/>', ID = '<path d="M12 14.5V4M8.5 7.5 12 4l3.5 3.5M6.5 11.5V20h11v-8.5"/>'
   document.addEventListener("touchstart", function(e){
-    if ($("sheet").classList.contains("open") || e.target.closest("#wheel,.pe,input")) { lock = "no"; return }
+    if ($("sheet").classList.contains("open") || e.touches.length > 1 || e.target.closest("#wheel,.pe,input,#note")) { lock = "no"; return }
     var t = e.touches[0]; x0 = lx = t.clientX; y0 = t.clientY; lock = null; hist = [[x0, Date.now()]]
-    W = window.innerWidth; top = current().el; under = STACK.length > 1 ? STACK[STACK.length - 2].el : null
+    W = innerWidth; top = current().el; under = STACK.length > 1 ? STACK[STACK.length - 2].el : null
+    P = e.target.closest(".p"); if (P && P.classList.contains("fb")) P = null
   }, {passive:true})
+  function dra(dx){
+    var s = dx > 0, sv = window.__saved && window.__saved(P.dataset.uri), f
+    q = Math.sign(dx) * 92 * (1 - Math.exp(-Math.abs(dx) / 110)); f = Math.abs(q) > 56
+    if (ic.dataset.k !== (s ? "s" : "d")){ ic.dataset.k = s ? "s" : "d"; ic.firstElementChild.innerHTML = s ? IS : ID }
+    P.style.transition = "none"; P.style.transform = "translateX(" + q.toFixed(1) + "px)"
+    var r = P.getBoundingClientRect(), a = Math.max(r.top, 66), b = Math.min(r.bottom, innerHeight)
+    ic.style.transition = "none"; ic.style.top = (a + b) / 2 + "px"; ic.style.left = (s ? 12 + q / 2 : W - 12 + q / 2) + "px"
+    ic.style.opacity = Math.min(1, Math.abs(q) / 30); ic.style.scale = f ? 1.15 : .5 + Math.abs(q) / 116
+    ic.classList.toggle("full", s && f !== !!sv)
+    if (f !== full){ full = f; if (f) tick(.4) }
+  }
+  function slapp(kor){
+    var p = P, s = q > 0, u = p.dataset.uri, gor = kor && full
+    p.style.transition = "transform .4s cubic-bezier(.3,1.2,.5,1)"; p.style.transform = "translateX(0px)"; ic.style.transition = "opacity .22s,scale .3s,left .4s cubic-bezier(.32,.72,0,1)"; ic.style.opacity = 0; ic.style.scale = gor ? 1.5 : .5; ic.style.left = s ? "24px" : W - 24 + "px"
+    setTimeout(function(){ p.style.transition = ""; p.style.transform = "" }, 420); full = false; q = 0
+    if (gor) send((s ? (window.__saved(u) ? "unsave:" : "save:") : "share:") + u)
+  }
   document.addEventListener("touchmove", function(e){
     if (lock === "no") return
     var t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0
     if (lock === null){
-      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
-      if (Math.abs(dx) > Math.abs(dy) && (under ? dx > 0 : true)){
-        lock = under ? "back" : "mode"; ease(top, false); if (under) ease(under, false)
-        clearTimeout(ht); document.querySelectorAll(".hold").forEach(function(x){ x.classList.remove("hold") })
-      } else { lock = "no"; return }
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+      if (Math.abs(dx) <= Math.abs(dy) * 1.2){ lock = "no"; return }
+      lock = under && dx > 0 ? "back" : P ? "dra" : under ? "no" : DEL.start() ? "del" : "no"
+      if (lock === "no") return
+      if (lock === "back"){ top.classList.add("drag"); under.classList.add("drag") }
+      clearTimeout(ht); document.querySelectorAll(".hold").forEach(function(x){ x.classList.remove("hold") })
+      x0 = t.clientX; dx = 0
     }
     e.preventDefault()
     lx = t.clientX; hist.push([lx, Date.now()]); if (hist.length > 5) hist.shift()
     if (lock === "back"){
       var x = Math.max(0, dx)
-      top.style.transform = "translateX(" + x + "px)"
-      under.style.transform = "translateX(" + (-28 + 28 * x / W) + "%)"
-      under.style.opacity = .35 + .65 * x / W
-    } else {
-      // Sidan följer fingret, nästa del glider in bredvid. Finns ingen åt det hållet: tungt motstånd.
-      var ns = ORDER[ORDER.indexOf(SECTION) + (dx < 0 ? 1 : -1)], x = ns ? dx : dx / 3
-      {
-        top.style.transform = "translateX(" + x + "px)"
-        ORDER.forEach(function(sname){ var e = SECV[sname]; if (e && e !== top && sname !== ns){ e.classList.remove("peek"); e.style.transform = "" } })
-        if (ns){ var nb = secEl(ns); nb.classList.add("peek", "drag"); nb.style.transform = "translateX(" + (x + (dx < 0 ? W : -W)) + "px)" }
-      }
-    }
+      top.style.transform = "translateX(" + x + "px)"; under.style.transform = "translateX(" + (-28 + 28 * x / W) + "%)"; under.style.opacity = .35 + .65 * x / W
+    } else if (lock === "dra") dra(under ? Math.min(0, dx) : dx)
+    else DEL.move(dx)
   }, {passive:false})
-  document.addEventListener("touchend", function(e){
-    if (lock !== "back" && lock !== "mode"){ lock = null; return }
+  function slut(e){
+    var l = lock; lock = null; if (l !== "back" && l !== "del" && l !== "dra") return
     DRAGGED = true; setTimeout(function(){ DRAGGED = false }, 400)
-    var dx = lx - x0, h0 = hist[0], hl = hist[hist.length - 1]
-    var v = Date.now() - hl[1] > 100 ? 0 : (hl[0] - h0[0]) / Math.max(1, hl[1] - h0[1])   // px per ms, noll om fingret stått still
-    ease(top, true); if (under) ease(under, true)
-    if (lock === "back"){
-      if (dx > W * .35 || v > .45) popView()
-      else { top.style.transform = ""; under.style.transform = ""; under.style.opacity = "" }
-    } else {
-      // Svep mellan Fotboll, Bluesky och Explorer: glider ut åt ena hållet, nästa glider in från andra
-      var dir = dx > 0 ? 1 : -1, nx = ORDER[ORDER.indexOf(SECTION) - dir], go = (Math.abs(dx) > W * .3 || Math.abs(v) > .4) && nx
-      var EZ = "transform .34s cubic-bezier(.2,.8,.2,1)"
-      {
-        var cur = top, ns2 = ORDER[ORDER.indexOf(SECTION) + (dx < 0 ? 1 : -1)], nb = ns2 && SECV[ns2]
-        cur.style.transition = EZ; if (nb){ nb.classList.remove("drag"); nb.style.transition = EZ }
-        if (go){
-          cur.style.transform = "translateX(" + (dir * W) + "px)"; nb.style.transform = "translateX(0px)"
-          setTimeout(function(){ setSection(nx); cur.style.transition = "" }, 350)
-        } else {
-          cur.style.transform = ""; if (nb) nb.style.transform = "translateX(" + (dx < 0 ? W : -W) + "px)"
-          setTimeout(function(){ cur.style.transition = ""; if (nb){ nb.style.transition = ""; nb.classList.remove("peek"); nb.style.transform = "" } }, 350)
-        }
-      }
-    }
-    lock = null
-  })
+    var dx = lx - x0, h0 = hist[0], hl = hist[hist.length - 1], v = Date.now() - hl[1] > 100 ? 0 : (hl[0] - h0[0]) / Math.max(1, hl[1] - h0[1]), ok = e.type === "touchend"
+    if (l === "dra") slapp(ok)
+    else if (l === "del") DEL.end(ok ? v : 0)
+    else { top.classList.remove("drag"); under.classList.remove("drag"); if (ok && (dx > W * .35 || v > .45)) popView(); else { top.style.transform = ""; under.style.transform = ""; under.style.opacity = "" } }
+  }
+  document.addEventListener("touchend", slut); document.addEventListener("touchcancel", slut)
 })()
 
 STACK.push({ el: (function(){ var v = document.createElement("div"); v.className = "view root"; v.innerHTML = '<div class="ld"></div>'; $("views").appendChild(v); return v })(), label: "Flöde" })

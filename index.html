@@ -4,14 +4,15 @@
 <!-- Säkerhet: bara appens egna filer får köra kod. Skript ligger därför i egna filer, aldrig direkt i sidan. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; manifest-src 'self'; base-uri 'none'; form-action 'none'; media-src 'self' data: blob: https:; connect-src 'self' https://bsky.social https://*.host.bsky.network https://site.api.espn.com https://sports.core.api.espn.com">
 <meta name="referrer" content="no-referrer">
-<script src="start.js?v=1798818041000"></script>
+<script src="start.js?v=1798822278000"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="News">
 <meta name="theme-color" content="#080808" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
-<link rel="apple-touch-icon" href="icon.png?v=1798818041000">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon.png?v=1798822278000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 <title>News</title>
@@ -123,7 +124,7 @@ html,body{min-height:100vh;min-height:100lvh}
 .back{position:absolute;left:12px;top:0;width:44px;height:44px;opacity:0;pointer-events:none;transition:opacity .2s}
 .back.on{opacity:1;pointer-events:auto}
 .back::before{content:"";position:absolute;left:10px;top:16px;width:11px;height:11px;border-left:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg);transform:rotate(45deg)}
-.view{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 66px) 24px calc(env(safe-area-inset-bottom) + 40px);background:var(--bg);transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .38s cubic-bezier(.2,.8,.2,1);will-change:transform;touch-action:pan-y}
+.view{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 66px) 24px calc(env(safe-area-inset-bottom) + 40px);background:var(--bg);transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .38s cubic-bezier(.2,.8,.2,1);will-change:transform;touch-action:pan-y}
 .view.off{transform:translateX(100%)}
 .view.under{transform:translateX(-28%);opacity:.35}
 .view.drag{transition:none}
@@ -257,6 +258,7 @@ body{transition:opacity .45s var(--ease)}
 .mst .pst{opacity:0;transition:opacity .2s var(--ease)}.utf .mst{grid-template-rows:1fr}.utf .mst .pst{opacity:1;transition:opacity .3s .1s var(--ease)}
 /* Personerna överst */
 .pe{display:flex;align-items:flex-start;gap:16px;margin:0 -24px 24px !important;padding:0 24px;height:78px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x pan-y;transition:opacity .16s var(--ease),filter .3s var(--ease)}
+.view.root>.pe:first-child{margin-top:-52px !important}
 .pe::-webkit-scrollbar{display:none}
 .pe button{flex:none;width:52px;text-align:center;color:var(--sub);transition:opacity .25s var(--ease)}
 .pe .pa{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:var(--img) center/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:6px;color:var(--fg);transition:transform .14s var(--ease)}
@@ -288,9 +290,12 @@ body{transition:opacity .45s var(--ease)}
 .ri .rh .h{margin-left:auto;padding-left:12px;color:var(--sub)}
 .ri .txt{margin-top:0}
 .ri.all{color:var(--sub)}
-.rep .ri{position:relative;padding:0 0 12px 14px}
+/* Svaren ligger på samma kant och höjd som inläggen. Strecket står i marginalen, så texten aldrig hoppar i sidled. */
+.rep .ri{position:relative;padding:0 0 16px}
+.ri .rh{height:24px}.ri .txt{margin-top:8px !important}
+.accin{margin-left:-12px;padding-left:12px}
 /* Svaren växer fram: strecket ritas nedåt och varje svar glider in när strecket når dit */
-.rep .ri::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--edge);transform-origin:50% 0;transition:transform .16s linear calc(var(--i,0)*90ms + 40ms)}
+.rep .ri::before{content:"";position:absolute;left:-12px;top:0;bottom:0;width:1px;background:var(--edge);transform-origin:50% 0;transition:transform .16s linear calc(var(--i,0)*90ms + 40ms)}
 .rep .ri>*{transition:opacity .26s var(--ease),translate .36s var(--mjuk);transition-delay:calc(var(--i,0)*90ms + 90ms)}
 .acc:not(.open) .ri::before,.rep .ri.pre::before{transform:scaleY(0)}
 .acc:not(.open) .ri>*,.rep .ri.pre>*{opacity:0;translate:0 -8px}
@@ -324,6 +329,8 @@ body.lyft #wheel{opacity:0;pointer-events:none}
   transform:scale(.2667);transform-origin:50% 100%;transition:transform .4s var(--mjuk),opacity .25s;touch-action:none;will-change:transform}
 #wheel.big{transform:scale(.86)}
 #wheel:not(.big).touch{transform:scale(.25)}
+#wheel{translate:0 0}
+#wheel:not(.sid){transition:transform .4s var(--mjuk),opacity .25s,translate .4s var(--mjuk)}
 #wheel.gone{opacity:0;pointer-events:none}
 #wheel::before{content:"";position:absolute;inset:-28px;border-radius:50%}
 #wheel:not(.big)::before{inset:-40px}
@@ -344,7 +351,7 @@ body.lyft #wheel{opacity:0;pointer-events:none}
 #wheel.big #knob i{opacity:1}
 #knob i.on{background:#3cb55e;box-shadow:0 0 6px rgba(60,181,94,.7)}
 /* Uppe i toppen: en prick växer, blir fyra och snurrar tills det nya är här. Samma som i A Record. */
-#pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 34px);z-index:4;width:0;height:0;opacity:0;pointer-events:none;--q:1;--s:.36;--r:0deg;transition:opacity .35s .1s}
+#pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 15px);z-index:4;width:0;height:0;opacity:0;pointer-events:none;--q:1;--s:.36;--r:0deg;transition:opacity .35s .1s}
 #pull.drar{transition:none}
 #pull i{position:absolute;left:0;top:0;width:0;height:0;rotate:var(--r);scale:var(--s);transition:scale .5s var(--mjuk),rotate .8s cubic-bezier(.15,.7,.2,1)}
 #pull.drar i{transition:none}
@@ -356,7 +363,7 @@ body.lyft #wheel{opacity:0;pointer-events:none}
 .view.spring{transition:transform .55s cubic-bezier(.34,1.45,.64,1) !important}
 /* Läsläget: listan ligger kvar, det som inte läses tonas ner. Locket täcker det man redan passerat. */
 #cap{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 66px);z-index:2;pointer-events:none;opacity:0;transition:opacity .35s var(--ease);background:linear-gradient(var(--bg),var(--bg)) 0 0/100% calc(100% - 10px) no-repeat,linear-gradient(var(--bg),transparent) 0 100%/100% 10px no-repeat}
-body.reading #cap{opacity:1}
+body.reading:not(.topp) #cap{opacity:1}
 .view.root{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 .view.root.room{padding-bottom:100vh;padding-bottom:100lvh}
 .p{transition:box-shadow .3s var(--ease)}
@@ -372,9 +379,17 @@ body.reading .wn .imgs,body.reading .wn .card,body.reading .wn .av2{filter:grays
 .view.spring,#reader.spring{transition:transform .55s cubic-bezier(.34,1.45,.64,1) !important}
 .vid{display:block;width:100%;max-height:70vh;border-radius:4px;background:#000;margin-top:0}
 .imgs .vid{grid-column:1/-1}
-#lb{position:fixed;inset:0;z-index:8;background:#000;opacity:0;pointer-events:none;transition:opacity .2s}
-#lb.open{opacity:1;pointer-events:auto}
-#lbi{position:absolute;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:center/contain no-repeat}
+#lb{position:fixed;inset:0;z-index:8;overflow:hidden;pointer-events:none;visibility:hidden;touch-action:none}
+#lb.open{pointer-events:auto;visibility:visible}
+#lbb{position:absolute;inset:0;background:#000;opacity:0}
+#lbz{position:absolute;max-width:none;transform-origin:50% 50%;will-change:transform;-webkit-user-select:none;user-select:none;pointer-events:none}
+#lbd{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;justify-content:center;gap:7px}
+#lbd i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.35)}#lbd .on{background:#fff}
+/* Dra i ett inlägg: höger sparar, vänster delar */
+#dra{position:fixed;z-index:1;width:28px;height:28px;margin:-14px;opacity:0;pointer-events:none;color:var(--fg)}
+#dra svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:fill .12s}
+#dra.full svg{fill:currentColor}
+.im[data-full]{cursor:pointer}
 #topbtn{position:fixed;left:0;right:0;top:0;height:max(20px,env(safe-area-inset-top));z-index:7}
 /* En typografi i hela appen: Newsreader, en storlek, en radhöjd. Hierarkin skapas bara med färg:
    text 100 %, namn 70 %, tid och metadata 50 %. Gäller Fotboll, Bluesky, Explorer och alla undersidor. */
@@ -383,7 +398,7 @@ body *{font-size:17px !important;line-height:1.35 !important}
 .mv,.p.fb,#note{font-variant-numeric:tabular-nums lining-nums}
 /* Som The Athletic: inläggen i Newsreader, allt runt omkring i Libre Franklin 14 px. Namn, tid, antal svar,
    delat av, namn och tid i citat och svar, och länkens källa. Färgerna är oförändrade. */
-.pe span,.akt,.akt span,.part .nr,.part .nr span,.p:not(.fb) .tm span,.opt,.by span,.p:not(.fb) .tag,.p:not(.fb) .tag *,.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rt .h,.p:not(.fb) .rcn,.p:not(.fb) .rc,
+.ri.all span,.pe span,.akt,.akt span,.part .nr,.part .nr span,.p:not(.fb) .tm span,.opt,.by span,.p:not(.fb) .tag,.p:not(.fb) .tag *,.p:not(.fb) .who .n,.p:not(.fb) .who .h,.p:not(.fb) .rt .h,.p:not(.fb) .rcn,.p:not(.fb) .rc,
 .q .t2,.q .t2 *,.card .t2,.ri .rh .n,.ri .rh .h{font-family:"Libre Franklin",-apple-system,system-ui,sans-serif !important;font-size:14px !important;line-height:20px !important;font-variant-numeric:tabular-nums lining-nums}
 /* Samma sans överallt runt innehållet: rubriker, Du är ikapp, knappar, notiser och fotbollens etiketter */
 .p:not(.fb) .who .n,.p:not(.fb) .who .h,.rt .h,.rcn,.q .t2,.q .t2 *,.ri .rh,.ri .rh *,.ri.all,.p>.tag,.view .sec,#rin .sec,.caught,.caught *,
@@ -408,14 +423,15 @@ body *{font-size:17px !important;line-height:1.35 !important}
 <filter id="duoL" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".047 .047 .98 .98"/><feFuncG type="table" tableValues=".047 .047 .98 .98"/><feFuncB type="table" tableValues=".047 .047 .973 .973"/></feComponentTransfer></filter>
 <filter id="duoD" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".031 .031 .961 .961"/><feFuncG type="table" tableValues=".031 .031 .961 .961"/><feFuncB type="table" tableValues=".031 .031 .953 .953"/></feComponentTransfer></filter>
 </defs></svg>
-<div id="lb"><div id="lbi"></div></div>
+<div id="dra"><svg viewBox="0 0 24 24"></svg></div>
+<div id="lb"><div id="lbb"></div><img id="lbz" alt=""><div id="lbd"></div></div>
 <div id="topbtn"></div>
 <div id="views"></div>
 <div id="wheel"><div id="rds"></div><div id="knob"><i id="led"></i></div></div>
 <div class="sheet" id="sheet"><div class="panel">  <button class="opt" data-o="save">Spara</button><button class="opt" data-o="share">Dela</button><button class="opt" data-o="hide">Dölj sådana här</button>
 </div></div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798818041000"></script>
+<script src="app.js?v=1798822278000"></script>
 
 <div id="login"><form id="lform" autocomplete="on">
   <div class="lt">Bluesky</div>
@@ -433,5 +449,5 @@ body *{font-size:17px !important;line-height:1.35 !important}
 #login input{font:17px -apple-system,system-ui;padding:12px 14px;border-radius:8px;border:0;background:var(--surf);color:var(--fg);outline:none}
 #login button{font:17px -apple-system,system-ui;padding:12px;border-radius:22px;border:0;background:var(--knob);color:#000;margin-top:8px}
 </style>
-<script src="app2.js?v=1798818041000"></script>
+<script src="app2.js?v=1798822278000"></script>
 </body></html>

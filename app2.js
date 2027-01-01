@@ -86,7 +86,7 @@ function nm(a) {
 }
 function quoteOf(r) {
   if (!r || !r.author || !r.value) return null
-  return { uri: r.uri, name: nm(r.author), did: r.author.did, handle: r.author.handle, text: r.value.text || "", time: ago(r.indexedAt || r.value.createdAt), avatar: r.author.avatar || "" }
+  return { uri: r.uri, name: nm(r.author), did: r.author.did, handle: r.author.handle, text: r.value.text || ((r.embeds || []).map((e) => (e.external || (e.media && e.media.external) || {}).title).find(Boolean) || ""), time: ago(r.indexedAt || r.value.createdAt), avatar: r.author.avatar || "" }
 }
 
 // Bryt upp texten i bitar så länkar och @namn går att trycka på.
