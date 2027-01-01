@@ -501,8 +501,18 @@ function plStats(m){
     })
   })
 }
+// En rad per match: emblemen ytterst, resultatet mitt i. Tryck och statistiken fäller ut sig. Tryck på statistiken och matchen öppnas.
+var UTF = {}
+function radH(m, id){
+  var post = m.state === "post", pre = m.state === "pre", hs = +m.h.score, as = +m.a.score, lh = post && hs < as ? " lo" : "", la = post && as < hs ? " lo" : ""
+  function nn(t){ return escH(t.shortDisplayName || t.displayName) }
+  return (m.state === "in" ? '<div class="mlv"><i class="live"></i>' + escH(minuteOf(m.st)) + '</div>' : "") +
+    '<button class="rad" data-fall="' + id + '"><span class="e' + lh + '">' + crest(m.h.team) + '</span><span class="l h' + lh + '">' + nn(m.h.team) + '</span>' +
+    (pre ? '<span class="s">' + timeS(m.t) + '</span>' : '<span class="s"><b class="' + lh + '">' + escH(m.h.score) + '</b><b class="' + la + '">' + escH(m.a.score) + '</b></span>') +
+    '<span class="l' + la + '">' + nn(m.a.team) + '</span><span class="e' + la + '">' + crest(m.a.team) + '</span></button>'
+}
 function plH(m){
-  var id = m.lg + ":" + m.id, s = m.__s, h = rowH(m, id)
+  var id = m.lg + ":" + m.id, s = m.__s, h = radH(m, id)
   MBYID[id] = m
   if (s){
     var ch = tcol(m.h.team), ca = tcol(m.a.team)
@@ -511,12 +521,12 @@ function plH(m){
       return '<div class="ks"><div class="kv"><span>' + a + '</span><span>' + lab + '</span><span>' + b + '</span></div><div class="kb">' +
         '<i style="width:' + Math.round(p * 100) + '%;background:' + (va > vb ? ch : "var(--pl)") + '"></i><i style="background:' + (vb > va ? ca : "var(--pl)") + '"></i></div></div>' }
     var e = s.xr ? "" : "≈ ", eb = s.br ? "" : "≈ "
-    h += '<div class="pst">' + row("xG", e + nf(s.xg[0], 2), e + nf(s.xg[1], 2), s.xg[0], s.xg[1]) +
+    h += '<div class="mst"><div><div class="pst" data-mi="' + id + '">' + row("xG", e + nf(s.xg[0], 2), e + nf(s.xg[1], 2), s.xg[0], s.xg[1]) +
       row("Skott", s.sh[0] + " (" + s.on[0] + ")", s.sh[1] + " (" + s.on[1] + ")", s.sh[0], s.sh[1]) +
       row("Stora chanser", eb + s.bc[0], eb + s.bc[1], s.bc[0], s.bc[1]) +
-      row("Bollinnehav", Math.round(s.pos[0]) + "%", Math.round(s.pos[1]) + "%", s.pos[0], s.pos[1]) + '</div>'
+      row("Bollinnehav", Math.round(s.pos[0]) + "%", Math.round(s.pos[1]) + "%", s.pos[0], s.pos[1]) + '</div></div></div>'
   }
-  return '<div class="p fb">' + h + '</div>'
+  return '<div class="p fb' + (UTF[id] ? ' utf' : '') + '">' + h + '</div>'
 }
 function drawFoot(keep){
   var v = secEl("fotboll"), y = v.scrollTop
@@ -807,7 +817,7 @@ function peH(d){
   d.posts.forEach(function(p){ if (!p.repost && p.did !== d.me && !seen[p.did] && L.length < 24){ seen[p.did] = 1; L.push(p) } })
   function ic(k, path){ return '<button ' + k + '><i class="pa">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg></i></button>' }
   return '<div class="pe">' + ic('data-sok="1" aria-label="Sök"', '<circle cx="11" cy="11" r="5.5"/><path d="M15.2 15.2 19 19"/>') + ic('data-sparat="1" aria-label="Sparat"', '<path d="M7.5 5h9v14L12 15.5 7.5 19z"/>') +
-    L.map(function(p){ return '<button data-who="' + escH(p.did) + '"><i class="pa"' + bg(p.avatar) + '></i><span>' + escH(p.name.split(" ")[0]) + '</span></button>' }).join("") + '</div>'
+    L.map(function(p){ return '<button data-who="' + escH(p.did) + '"' + (window.__ny && window.__ny(p.did, p.ts) ? ' class="ny"' : '') + '><i class="pa"' + bg(p.avatar) + '></i><span>' + escH(p.name.split(" ")[0]) + '</span></button>' }).join("") + '</div>'
 }
 function whoMark(){ var r = SECV.bsky.querySelector(".pe"); if (!r) return; r.classList.toggle("val", !!WHO); r.querySelectorAll("[data-who]").forEach(function(b){ b.classList.toggle("on", b.dataset.who === WHO) }) }
 function efter(r){ var x = []; while (r.nextSibling){ x.push(r.nextSibling); r.nextSibling.remove() } return x }
@@ -818,6 +828,7 @@ function closeWho(){
 function openWho(did){
   if (WHO === did){ closeWho(); return }
   var v = SECV.bsky, r = v.querySelector(".pe"), x = efter(r); if (!WHO) STASH = x
+  var wb = r.querySelector('[data-who="' + did.replace(/"/g, "") + '"]'); if (wb) wb.classList.remove("ny"); window.__sett(did)
   WHO = did; whoMark(); v.scrollTop = 0; v.insertAdjacentHTML("beforeend", LDH); CUR = 0; ring(); send("who:" + did)
 }
 function fillWho(d){
@@ -957,6 +968,7 @@ document.addEventListener("click", function(e){
   var nb = e.target.closest("#note"); if (nb){ hideNote(); var nm = MBYID[nb.dataset.mi]; if (nm) openMatch(nm); return }
   var sb = e.target.closest("[data-sec]"); if (sb){ setSection(sb.dataset.sec); return }
   if (STACK.length === 1){
+    var fl = e.target.closest("[data-fall]"); if (fl){ UTF[fl.dataset.fall] = fl.closest(".p").classList.toggle("utf"); return }
     var mb = e.target.closest("[data-mi]"); if (mb){ var mm = MBYID[mb.dataset.mi]; if (mm) openMatch(mm); return }
     if (e.target.closest("[data-season]")){ openSeason(); return }
   }
@@ -1034,16 +1046,19 @@ function pullTo(px, dotOnly){
   d.className = "drar"; d.style.opacity = Math.min(1, px / 12)
   d.style.setProperty("--s", Math.min(1, .36 + t * 1.6).toFixed(3))
   d.style.setProperty("--q", (1 - Math.pow(Math.max(0, (t - .3) / .7), 1.5)).toFixed(3))
-  d.style.setProperty("--r", (px * 2.7).toFixed(1) + "deg")
+  PR = px * 2.7; d.style.setProperty("--r", PR.toFixed(1) + "deg")
   if (arm !== ARMED){ ARMED = arm; if (arm) tick(.5) }
 }
+// Släppt: de fyra snurrar vidare med farten, går ihop och blir en liten prick
+var PR = 0
+function ihop(d){ PR += 200; d.style.setProperty("--r", PR.toFixed(1) + "deg"); d.style.setProperty("--q", 1); d.style.setProperty("--s", .42) }
 var PT = 0, PSTART = 0, PSPIN = false
 function pullRelease(){
   var v = pv(), d = $("pull"), go = ARMED, sub = PV && PV !== rootV() ? PV : null
   v.style.transition = ""; v.classList.add("spring"); v.style.transform = ""
   PULLD = 0; ARMED = false; PULLRAW = 0
   if (go){
-    plopp(); PSPIN = true; PSTART = Date.now(); d.className = "spin"; d.style.setProperty("--q", 0); clearTimeout(PT); PT = setTimeout(pullDone, 9000)
+    plopp(); PSPIN = true; PSTART = Date.now(); d.className = "ladd"; ihop(d); clearTimeout(PT); PT = setTimeout(pullDone, 9000)
     if (!sub) rootV().__drawn = false
     if (sub){ if (sub.__refresh) sub.__refresh() }
     else if (SECTION === "explore") send("explore")
@@ -1056,10 +1071,10 @@ function pullRelease(){
 // Klart: de fyra går ihop till en igen och försvinner. Snurrar alltid minst ett helt varv så att det aldrig blinkar till.
 function pullDone(){
   if (!PSPIN) return
-  PSPIN = false; clearTimeout(PT); PT = setTimeout(pullHide, Math.max(0, 1100 - (Date.now() - PSTART)))
+  PSPIN = false; clearTimeout(PT); PT = setTimeout(pullHide, Math.max(0, 700 - (Date.now() - PSTART)))
 }
 function pullHide(){
-  var d = $("pull"); d.className = ""; d.style.setProperty("--q", 1); d.style.setProperty("--s", .36); d.style.opacity = 0
+  var d = $("pull"); if (d.className === "drar") ihop(d); d.className = ""; d.style.opacity = 0
 }
 ;(function(){
   var y0 = null, x0 = 0, on = false
@@ -1153,10 +1168,20 @@ function step(dir){
   tick(all[CUR].classList.contains("caught") ? .7 : .35)
 }
 // I ändarna blir hjulet trögt: prickarna vrids med allt mindre och fjädrar tillbaka när man släpper
-var TW = 0
-// Mellan hacken följer prickarna med fingret en bit och släpper tillbaka när nästa inlägg tänds
-function follow(a){ var s = $("rds").style; s.transition = "rotate .12s ease-out"; s.rotate = (a * .32).toFixed(2) + "deg" }
-function twist(deg){ TW = deg; var s = $("rds").style; s.transition = deg ? "none" : ""; s.rotate = (Math.sign(deg) * 13 * (1 - Math.exp(-Math.abs(deg) / 45))).toFixed(2) + "deg" }
+// Prickarna följer fingret utan att rycka tillbaka vid hacken, och glider vidare en bit när man släpper.
+var TW = 0, ROT = 0, RMAL = 0, RBAS = 0, RTAU = 45, RRAF = 0, RT = 0
+function rull(mal, tau){ RMAL = mal; RTAU = tau; if (!RRAF){ RT = performance.now(); RRAF = requestAnimationFrame(rullF) } }
+function rullF(t){
+  var dt = Math.min(40, Math.max(1, t - RT)); RT = t
+  ROT += (RMAL - ROT) * (1 - Math.exp(-dt / RTAU))
+  if (Math.abs(RMAL - ROT) < .03) ROT = RMAL
+  $("rds").style.rotate = ROT.toFixed(2) + "deg"
+  RRAF = ROT === RMAL ? 0 : requestAnimationFrame(rullF)
+}
+function turn(d){ RBAS += d * .3; rull(RBAS, 40) }
+function glide(vel){ RBAS = CUR === 0 && !vel ? 0 : RBAS + Math.max(-16, Math.min(16, vel * 75)); rull(RBAS, 300) }
+// I ändarna går det trögare och trögare. Släpper man glider det mjukt tillbaka.
+function twist(deg){ if (!deg && CUR === 0) RBAS = 0; TW = deg; rull(RBAS + Math.sign(deg) * 20 * (1 - Math.exp(-Math.abs(deg) / 85)), deg ? 40 : 170) }
 function ring(){
   var w = $("wheel"), all = stops(), ci = -1
   all.forEach(function(el, k){ if (ci < 0 && el.classList.contains("caught")) ci = k })
@@ -1194,7 +1219,7 @@ function wheelClose(){
   var v = rootV()
   document.body.classList.remove("steg"); document.body.offsetWidth
   WB = false; $("wheel").classList.remove("big"); document.body.classList.remove("reading")
-  unmark(); unroom(v)
+  unmark(); unroom(v); RBAS = 0; rull(0, 120)
 }
 // Tryck en bit utanför hjulet: det krymper, och trycket går inte vidare till inlägget under.
 ;(function(){
@@ -1218,7 +1243,7 @@ function wheelClose(){
 var RIDE = 0
 function rideTop(){
   var v = rootV(), y = Math.min(v.scrollTop, innerHeight * 1.6), t0 = performance.now(); cancelAnimationFrame(RIDE)
-  CUR = 0; mark(); ring(); tick(.35)
+  CUR = 0; mark(); ring(); tick(.35); RBAS = 0; rull(0, 170)
   ;(function f(t){
     var u = Math.max(0, Math.min(1, (t - t0) / 420)); v.scrollTop = y * Math.pow(1 - u, 4); OWN = v.scrollTop
     if (u < 1 && WB) RIDE = requestAnimationFrame(f); else if (WB) goTo(0)
@@ -1232,10 +1257,10 @@ function toTop(){
 }
 
 ;(function(){
-  var w = $("wheel"), a0 = null, acc = 0, moved = 0, onKnob = false, ht2 = null, held = false, upp = false   // upp: fingret landade högst upp på hjulet
+  var w = $("wheel"), a0 = null, acc = 0, moved = 0, onKnob = false, ht2 = null, held = false, vel = 0, vt = 0, upp = false   // upp: fingret landade högst upp på hjulet
   function ang(t){ var r = w.getBoundingClientRect(); return Math.atan2(t.clientY - (r.top + r.height / 2), t.clientX - (r.left + r.width / 2)) * 180 / Math.PI }
   w.addEventListener("touchstart", function(e){
-    e.preventDefault(); audioOn(); cancelAnimationFrame(RIDE); upp = false
+    e.preventDefault(); audioOn(); cancelAnimationFrame(RIDE); upp = false; vel = 0; vt = e.timeStamp; if (RRAF && !TW){ RBAS = ROT; rull(ROT, 40) }
     onKnob = !!e.target.closest("#knob"); a0 = ang(e.touches[0]); acc = 0; upp = !onKnob && Math.abs(a0 + 90) < 32; moved = 0; held = false
     if (STACK.length > 1){ clearTimeout(ht2); w.classList.add("touch"); return }
     w.classList.add("touch"); if (WB && onKnob) $("knob").classList.add("down")
@@ -1257,6 +1282,7 @@ function toTop(){
     var a = ang(e.touches[0]), d = a - a0
     if (d > 180) d -= 360; if (d < -180) d += 360
     a0 = a; moved += Math.abs(d)
+    vel = vel * .6 + d / Math.max(4, e.timeStamp - vt) * .4; vt = e.timeStamp
     if (moved > 8){ clearTimeout(ht2); $("knob").classList.remove("down") }
     // Förbi toppen eller slutet: hjulet blir trögt. Uppe drar man samtidigt fram uppdateringen.
     if (!mw){
@@ -1271,7 +1297,7 @@ function toTop(){
     acc += d
     while (acc >= 28){ acc -= 28; mw ? mw(1) : step(1) }
     while (acc <= -28){ acc += 28; mw ? mw(-1) : step(-1) }
-    follow(acc)
+    turn(d)
   }, {passive:false})
   w.addEventListener("touchcancel", function(){ clearTimeout(ht2); w.classList.remove("touch"); $("knob").classList.remove("down"); a0 = null; twist(0); ARMED = false; if (PULLD) pullRelease() })
   w.addEventListener("touchend", function(e){
@@ -1285,7 +1311,7 @@ function toTop(){
     }
     if (!WB){ wheelOpen(); tick(.3); return }
     if (TW){ twist(0); if (PULLD) pullRelease() }
-    else if (moved >= 8) twist(0)
+    else if (moved >= 8) glide(e.timeStamp - vt < 80 ? vel : 0)
     else if (onKnob && moved < 8) wheelClose()
     else if (upp && moved < 8) toTop()
     a0 = null

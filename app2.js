@@ -124,7 +124,7 @@ function postOf(p, extra = {}) {
     uri: p.uri, did: a.did, name: nm(a), handle: a.handle, avatar: a.avatar || "",
     text: (p.record && p.record.text) || "", time: ago(p.indexedAt || (p.record && p.record.createdAt)),
     full: new Date(p.indexedAt || p.record.createdAt).toLocaleString("sv-SE", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
-    replies: p.replyCount || 0, embed: embedOf(p.embed), segs: segments(p.record), ...extra,
+    replies: p.replyCount || 0, ts: new Date(p.indexedAt || p.record.createdAt).getTime(), embed: embedOf(p.embed), segs: segments(p.record), ...extra,
   }
 }
 
@@ -245,7 +245,12 @@ function selfRepost(it) {
 // högst fyra sidor, och de tre mest diskuterade inläggen läggs överst.
 const BORTA = 3 * 3600e3
 let FORRA = +(Keychain.get("last") || 0)
-document.addEventListener("visibilitychange", () => { if (document.hidden) Keychain.set("last", Date.now()); else FORRA = +(Keychain.get("last") || 0) })
+// Ring runt den som skrivit sedan förra besöket, tills man tryckt på hen. Utan förra besök räknas sex timmar.
+let PREV = FORRA || Date.now() - 6 * 3600e3
+const SETT = (() => { try { return JSON.parse(Keychain.get("sett") || "{}") } catch (e) { return {} } })()
+window.__ny = (did, ts) => !!ts && ts > PREV && ts > (SETT[did] || 0)
+window.__sett = (did) => { SETT[did] = Date.now(); for (const k in SETT) if (SETT[k] < Date.now() - 7 * 864e5) delete SETT[k]; Keychain.set("sett", JSON.stringify(SETT)) }
+document.addEventListener("visibilitychange", () => { if (document.hidden) Keychain.set("last", Date.now()); else { FORRA = +(Keychain.get("last") || 0); if (Date.now() - FORRA > 6e5) PREV = FORRA } })
 async function sedanSist(items) {
   const gap = Date.now() - FORRA; if (!FORRA || gap < BORTA) return null
   const since = Math.max(FORRA, Date.now() - 3 * 864e5); FORRA = 0

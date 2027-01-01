@@ -4,14 +4,14 @@
 <!-- Säkerhet: bara appens egna filer får köra kod. Skript ligger därför i egna filer, aldrig direkt i sidan. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; manifest-src 'self'; base-uri 'none'; form-action 'none'; media-src 'self' data: blob: https:; connect-src 'self' https://bsky.social https://*.host.bsky.network https://site.api.espn.com https://sports.core.api.espn.com">
 <meta name="referrer" content="no-referrer">
-<script src="start.js?v=1798817781000"></script>
+<script src="start.js?v=1798818041000"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="News">
 <meta name="theme-color" content="#080808" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
-<link rel="apple-touch-icon" href="icon.png?v=1798817781000">
+<link rel="apple-touch-icon" href="icon.png?v=1798818041000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 <title>News</title>
@@ -246,11 +246,22 @@ body{transition:opacity .45s var(--ease)}
 .q .t2 .qt{margin-left:auto;padding-left:12px;color:var(--sub);flex:none}
 .q .t1{margin-top:8px}
 .q.full .t1{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap}
+/* Matchraden */
+.p.fb{border-bottom:1px solid var(--line)}
+.rad{display:grid;grid-template-columns:24px minmax(0,1fr) auto minmax(0,1fr) 24px;gap:12px;align-items:center;width:100%;height:64px;cursor:pointer}
+.rad .e{display:block;height:24px}.rad .cr{display:block;width:24px;height:24px}.rad .e.lo{opacity:.45}
+.rad .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rad .h{text-align:right}
+.rad .s{display:flex;gap:10px}.rad b{font-weight:400}.rad .lo{color:var(--sub)}
+.p.fb>.mlv{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--sub);height:20px;margin:14px 0 -14px}.p.fb>.mlv .live{margin:0}
+.mst{display:grid;grid-template-rows:0fr;transition:grid-template-rows .36s var(--mjuk)}.mst>div{overflow:hidden;min-height:0}
+.mst .pst{opacity:0;transition:opacity .2s var(--ease)}.utf .mst{grid-template-rows:1fr}.utf .mst .pst{opacity:1;transition:opacity .3s .1s var(--ease)}
 /* Personerna överst */
 .pe{display:flex;align-items:flex-start;gap:16px;margin:0 -24px 24px !important;padding:0 24px;height:78px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x pan-y;transition:opacity .16s var(--ease),filter .3s var(--ease)}
 .pe::-webkit-scrollbar{display:none}
 .pe button{flex:none;width:52px;text-align:center;color:var(--sub);transition:opacity .25s var(--ease)}
 .pe .pa{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:var(--img) center/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:6px;color:var(--fg);transition:transform .14s var(--ease)}
+.pe .ny .pa{padding:3px;border:1.5px solid var(--fg);background-clip:content-box;background-origin:content-box;box-shadow:none}
+.pe .ny{color:var(--name)}
 .pe button:active .pa{transform:scale(.94)}
 .pe svg{width:24px;height:24px}
 .pe span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -316,8 +327,8 @@ body.lyft #wheel{opacity:0;pointer-events:none}
 #wheel.gone{opacity:0;pointer-events:none}
 #wheel::before{content:"";position:absolute;inset:-28px;border-radius:50%}
 #wheel:not(.big)::before{inset:-40px}
-#rds{position:absolute;inset:0;transform:scale(.72);opacity:0;transition:transform .4s var(--mjuk),opacity .12s,rotate .4s cubic-bezier(.3,1.3,.5,1)}
-#wheel.big #rds{transform:none;opacity:1;transition:transform .4s var(--mjuk),opacity .24s .05s,rotate .4s cubic-bezier(.3,1.3,.5,1)}
+#rds{position:absolute;inset:0;transform:scale(.72);opacity:0;transition:transform .4s var(--mjuk),opacity .12s}
+#wheel.big #rds{transform:none;opacity:1;transition:transform .4s var(--mjuk),opacity .24s .05s}
 #wheel .rd{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--dim);transition:background .15s}
 #wheel .rd.r{background:var(--read)}
 #wheel .rd.c{background:var(--fg);transition:none;animation:dot .22s ease-out}
@@ -334,12 +345,12 @@ body.lyft #wheel{opacity:0;pointer-events:none}
 #knob i.on{background:#3cb55e;box-shadow:0 0 6px rgba(60,181,94,.7)}
 /* Uppe i toppen: en prick växer, blir fyra och snurrar tills det nya är här. Samma som i A Record. */
 #pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 34px);z-index:4;width:0;height:0;opacity:0;pointer-events:none;--q:1;--s:.36;--r:0deg;transition:opacity .35s .1s}
-#pull.drar,#pull.spin{transition:none}
-#pull i{position:absolute;left:0;top:0;width:0;height:0;rotate:var(--r);scale:var(--s);transition:scale .4s var(--ease)}
+#pull.drar{transition:none}
+#pull i{position:absolute;left:0;top:0;width:0;height:0;rotate:var(--r);scale:var(--s);transition:scale .5s var(--mjuk),rotate .8s cubic-bezier(.15,.7,.2,1)}
 #pull.drar i{transition:none}
-#pull.spin i{animation:varv 1.1s cubic-bezier(.6,0,.2,1) infinite}
-@keyframes varv{0%,12%{transform:rotate(0)}88%,100%{transform:rotate(90deg)}}
-#pull s{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--fg);transform:translate(calc(var(--dx)*(1 - var(--q))),calc(var(--dy)*(1 - var(--q)))) scale(calc(.381 + .619*var(--q)));transition:transform .4s var(--ease)}
+#pull.ladd i{animation:andas 1.1s .45s ease-in-out infinite}
+@keyframes andas{50%{transform:scale(1.55)}}
+#pull s{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--fg);transform:translate(calc(var(--dx)*(1 - var(--q))),calc(var(--dy)*(1 - var(--q)))) scale(calc(.381 + .619*var(--q)));transition:transform .55s var(--mjuk)}
 #pull.drar s{transition:none}
 #pull s:nth-child(1){--dx:0px;--dy:-6.667px}#pull s:nth-child(2){--dx:6.667px;--dy:0px}#pull s:nth-child(3){--dx:0px;--dy:6.667px}#pull s:nth-child(4){--dx:-6.667px;--dy:0px}
 .view.spring{transition:transform .55s cubic-bezier(.34,1.45,.64,1) !important}
@@ -376,7 +387,7 @@ body *{font-size:17px !important;line-height:1.35 !important}
 .q .t2,.q .t2 *,.card .t2,.ri .rh .n,.ri .rh .h{font-family:"Libre Franklin",-apple-system,system-ui,sans-serif !important;font-size:14px !important;line-height:20px !important;font-variant-numeric:tabular-nums lining-nums}
 /* Samma sans överallt runt innehållet: rubriker, Du är ikapp, knappar, notiser och fotbollens etiketter */
 .p:not(.fb) .who .n,.p:not(.fb) .who .h,.rt .h,.rcn,.q .t2,.q .t2 *,.ri .rh,.ri .rh *,.ri.all,.p>.tag,.view .sec,#rin .sec,.caught,.caught *,
-.p.big .rc,.prof .h,.prof .s,.opt,.toast,.mrow .mlv,.ks .kv span:nth-child(2),#note{
+.p.big .rc,.prof .h,.prof .s,.opt,.toast,.mrow .mlv,.p.fb>.mlv,.ks .kv span:nth-child(2),#note{
   font-family:"Libre Franklin",-apple-system,system-ui,sans-serif !important;font-size:14px !important;line-height:20px !important}
 /* Brödtexten i samma storlek och radavstånd som The Athletic, uppmätt i deras app:
    versalhöjd 13 px och 26,6 px mellan raderna. Det blir Newsreader i 18 px med 26,6 px radavstånd. */
@@ -404,7 +415,7 @@ body *{font-size:17px !important;line-height:1.35 !important}
 <div class="sheet" id="sheet"><div class="panel">  <button class="opt" data-o="save">Spara</button><button class="opt" data-o="share">Dela</button><button class="opt" data-o="hide">Dölj sådana här</button>
 </div></div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798817781000"></script>
+<script src="app.js?v=1798818041000"></script>
 
 <div id="login"><form id="lform" autocomplete="on">
   <div class="lt">Bluesky</div>
@@ -422,5 +433,5 @@ body *{font-size:17px !important;line-height:1.35 !important}
 #login input{font:17px -apple-system,system-ui;padding:12px 14px;border-radius:8px;border:0;background:var(--surf);color:var(--fg);outline:none}
 #login button{font:17px -apple-system,system-ui;padding:12px;border-radius:22px;border:0;background:var(--knob);color:#000;margin-top:8px}
 </style>
-<script src="app2.js?v=1798817781000"></script>
+<script src="app2.js?v=1798818041000"></script>
 </body></html>
