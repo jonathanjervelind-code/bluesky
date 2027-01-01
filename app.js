@@ -1051,7 +1051,7 @@ function pullTo(px, dotOnly){
   PVY = null; PSPIN = false
   var v = pv(), d = $("pull"), arm = px >= 64, t = Math.min(1, px / 64)
   PULLD = px; clearTimeout(PT)
-  if (!dotOnly){ v.classList.remove("spring"); v.style.transition = "none"; v.style.transform = px ? "translateY(" + (px * (WB ? .2 : .4)).toFixed(1) + "px)" : "" }
+  if (!dotOnly){ v.classList.remove("spring"); v.style.transition = "none"; v.style.transform = px ? "translateY(" + (px * (WB && !FING ? .2 : .4)).toFixed(1) + "px)" : "" }
   // Samma som i A Record: en prick växer, delar sig i fyra och snurrar med draget
   d.className = "drar"; d.style.opacity = Math.min(1, px / 12)
   d.style.setProperty("--s", Math.min(1, .36 + t * 1.6).toFixed(3))
@@ -1062,7 +1062,7 @@ function pullTo(px, dotOnly){
 // Släppt: de fyra snurrar vidare med farten, går ihop och blir en liten prick
 var PR = 0
 function ihop(d){ PR += 200; d.style.setProperty("--r", PR.toFixed(1) + "deg"); d.style.setProperty("--q", 1); d.style.setProperty("--s", .42) }
-var PT = 0, PSTART = 0, PSPIN = false
+var FING = false, PT = 0, PSTART = 0, PSPIN = false
 function pullRelease(){
   var v = pv(), d = $("pull"), go = ARMED, sub = PV && PV !== rootV() ? PV : null
   v.style.transition = ""; v.classList.add("spring"); v.style.transform = go ? "translateY(22px)" : ""; if (go) PVY = v
@@ -1093,8 +1093,8 @@ function pullHide(){
   document.addEventListener("touchstart", function(e){
     y0 = null; on = false; PV = null
     var cv = current().el
-    if ((STACK.length > 1 && !cv.__refresh) || WB || (LOADING && STACK.length === 1) || e.target.closest("#wheel") || $("sheet").classList.contains("open")) return
-    if (cv.scrollTop > 0) return
+    if ((STACK.length > 1 && !cv.__refresh) || e.touches.length > 1 || (LOADING && STACK.length === 1) || e.target.closest("#wheel") || $("sheet").classList.contains("open")) return
+    if (cv.scrollTop > 1) return
     PV = cv
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX
   }, {passive:true})
@@ -1102,18 +1102,21 @@ function pullHide(){
     if (y0 === null) return
     var t = e.touches[0], dy = t.clientY - y0, dx = t.clientX - x0
     if (!on){
+      // Ta rörelsen direkt när den går neråt, annars hinner telefonens egen studs före och släpper den aldrig
+      if (dy > 0 && dy >= Math.abs(dx) && e.cancelable) e.preventDefault()
       if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return
       if (dy <= 0 || Math.abs(dx) > dy){ y0 = null; return }
-      on = true; DRAGGED = true
+      on = true; DRAGGED = true; y0 = t.clientY; dy = 0; FING = true
       clearTimeout(ht); document.querySelectorAll(".hold").forEach(function(x){ x.classList.remove("hold") })
     }
     e.preventDefault()
     pullTo(Math.max(0, 110 * (1 - Math.exp(-dy / 150))))   // drar tyngre ju längre ner
   }, {passive:false})
-  document.addEventListener("touchend", function(){
-    if (on){ pullRelease(); setTimeout(function(){ DRAGGED = false }, 400) }
+  function slut(){
+    if (on){ FING = false; pullRelease(); setTimeout(function(){ DRAGGED = false }, 400) }
     y0 = null; on = false
-  })
+  }
+  document.addEventListener("touchend", slut); document.addEventListener("touchcancel", slut)
 })()
 
 // ----- Hjulet: ett hack är ett inlägg. Långa inlägg scrollas först igenom. -----
