@@ -86,7 +86,7 @@ function nm(a) {
 }
 function quoteOf(r) {
   if (!r || !r.author || !r.value) return null
-  return { uri: r.uri, name: nm(r.author), handle: r.author.handle, text: r.value.text || "", time: ago(r.indexedAt || r.value.createdAt), avatar: r.author.avatar || "" }
+  return { uri: r.uri, name: nm(r.author), did: r.author.did, handle: r.author.handle, text: r.value.text || "", time: ago(r.indexedAt || r.value.createdAt), avatar: r.author.avatar || "" }
 }
 
 // Bryt upp texten i bitar så länkar och @namn går att trycka på.
@@ -130,9 +130,9 @@ function postOf(p, extra = {}) {
 
 function feedItem(it) {
   const extra = {}
-  if (it.reason && it.reason.$type && it.reason.$type.includes("reasonRepost")) extra.repost = nm(it.reason.by)
+  if (it.reason && it.reason.$type && it.reason.$type.includes("reasonRepost")) { const by = it.reason.by; extra.repost = nm(by); extra.repostBy = { did: by.did, handle: by.handle, avatar: by.avatar || "" } }
   const par = it.reply && it.reply.parent
-  if (par && par.author) extra.parent = { uri: par.uri, name: nm(par.author), avatar: par.author.avatar || "", time: ago(par.indexedAt || (par.record && par.record.createdAt)), text: (par.record && par.record.text) || "" }
+  if (par && par.author) extra.parent = { uri: par.uri, did: par.author.did, handle: par.author.handle, name: nm(par.author), avatar: par.author.avatar || "", time: ago(par.indexedAt || (par.record && par.record.createdAt)), text: (par.record && par.record.text) || "" }
   return postOf(it.post, extra)
 }
 

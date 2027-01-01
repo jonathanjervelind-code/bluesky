@@ -20,23 +20,25 @@ function embedH(e){
   }
   if (e.link) h += '<button class="card" data-open="' + escH(e.link.url) + '">' + (e.link.thumb ? '<div class="ct"' + bg(e.link.thumb) + '></div>' : '') +
     '<div class="cx"><div class="t1">' + escH(e.link.title) + '</div><div class="t2">' + escH(e.link.host) + '</div></div></button>'
-  if (e.quote) h += '<button class="q" data-post="' + escH(e.quote.uri) + '"><div class="t2">' + dotH(e.quote.avatar) + '<span class="qn">' + escH(e.quote.name) + '</span>' + (e.quote.time ? '<span class="qt">' + escH(e.quote.time) + '</span>' : '') + '</div><div class="t1">' + escH(e.quote.text) + '</div></button>'
+  if (e.quote) h += '<button class="q" data-post="' + escH(e.quote.uri) + '"><div class="t2">' + dotH(e.quote.avatar, e.quote.did) + '<span class="qn"' + prof(e.quote.did) + '>' + escH(e.quote.name) + '</span>' + (e.quote.time ? '<span class="qt">' + escH(e.quote.time) + '</span>' : '') + '</div><div class="t1">' + escH(e.quote.text) + '</div></button>'
   return h
 }
 function postH(p, big){
   if (!p) return ""
   PD[p.uri] = p; AU[p.did] = { name: p.name, handle: p.handle, avatar: p.avatar }
-  // Delat: en liten ikon och vem som delade. Svar: själva inlägget det svarar på, kort, ovanför.
-  var tag = p.repost ? '<svg class="rp" viewBox="0 0 16 16"><path d="M3 6.5V5.2C3 4.5 3.5 4 4.2 4H12l-2-2M13 9.5v1.3c0 .7-.5 1.2-1.2 1.2H4l2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>' + escH(p.repost) : ""
-  // Delat: en egen grå rad ovanför. Namnet till vänster, tid och svarsring till höger.
-  return '<div class="p' + (big ? ' big' : '') + '" data-uri="' + escH(p.uri) + '">' + (tag ? '<div class="tag">' + tag + '</div>' : '') + '<div class="row">' +
-    dotH(p.avatar, big ? 0 : p.replies, p.uri) + '<button class="who" data-profile="' + escH(p.did) + '"><span class="n">' + escH(p.name) + '</span>' + (big ? '<span class="h">@' + escH(p.handle) + '</span>' : '') + '</button>' +
+  var by = !big && p.repost ? '<span class="by"' + prof(p.repostBy && p.repostBy.did) + '><svg class="rp" viewBox="0 0 16 16"><path d="M3 6.5V5.2C3 4.5 3.5 4 4.2 4H12l-2-2M13 9.5v1.3c0 .7-.5 1.2-1.2 1.2H4l2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>' + escH(p.repost) + '</span></span>' : ""
+  if (by && p.repostBy) know({ did: p.repostBy.did, name: p.repost, handle: p.repostBy.handle, avatar: p.repostBy.avatar })
+  know(p.parent); know(p.embed && p.embed.quote)
+  var cv = p.convo && p.convo.length && !big
+  if (cv) THR["cv:" + p.uri] = { list: p.convo, n: 3 }
+  return '<div class="p' + (big ? ' big' : '') + '" data-uri="' + escH(p.uri) + '">' + '<div class="row">' +
+    (by && p.repostBy ? twoH(p) : dotH(p.avatar, p.did)) + '<button class="who" data-profile="' + escH(p.did) + '"><span class="n">' + escH(p.name) + '</span>' + (big ? '<span class="h">@' + escH(p.handle) + '</span>' : '') + '</button>' + by +
     (big ? '' : '<span class="rt"><span class="h">' + escH(p.time) + '</span></span>') + '</div>' +
-    (p.parent && !big ? '<button class="q ctx" data-post="' + escH(p.parent.uri) + '"><div class="t2">' + dotH(p.parent.avatar) + '<span class="qn">' + escH(p.parent.name) + '</span>' + (p.parent.time ? '<span class="qt">' + escH(p.parent.time) + '</span>' : '') + '</div><div class="t1">' + escH(p.parent.text) + '</div></button>' : '') +
+    (p.parent && !big ? '<button class="q ctx" data-post="' + escH(p.parent.uri) + '"><div class="t2">' + dotH(p.parent.avatar, p.parent.did) + '<span class="qn"' + prof(p.parent.did) + '>' + escH(p.parent.name) + '</span>' + (p.parent.time ? '<span class="qt">' + escH(p.parent.time) + '</span>' : '') + '</div><div class="t1">' + escH(p.parent.text) + '</div></button>' : '') +
     '<div class="txt">' + txtH(p) + '</div>' + embedH(p.embed) +
     // Antal svar under inlägget, samma avstånd som mellan namn och text
     (p.replies && !big ? '<div class="rcn" data-thr="' + escH(p.uri) + '">' + p.replies + (p.replies === 1 ? ' reply' : ' replies') + '</div>' : '') +
-    (p.convo && p.convo.length && !big ? '<div class="rep cv">' + p.convo.map(riH).join("") + '</div>' : '') +
+    (cv ? thrH("cv:" + p.uri, " cv") : '') +
     (big ? '<div class="rc">' + escH(p.full) + '</div>' : p.replies ? '<div class="acc"><div class="accin"></div></div>' : '') + '</div>'
 }
 // Svaren fälls ut under inlägget som ett dragspel: de du följer först, sedan de mest gillade
@@ -47,29 +49,31 @@ function toggleThr(el){
   if (acc.dataset.ok){ acc.classList.add("open"); return true }
   send("thr:" + el.dataset.uri); return true
 }
-// Tre svar först. "Visa mer" fäller ut fem till varje gång, tills svaren är slut.
+// Tre svar i taget, både i samtal och i utfällda svar. "Visa mer" fäller ut tre till.
 var THR = {}
 function riH(r, i){
   PD[r.uri] = r; AU[r.did] = { name: r.name, handle: r.handle, avatar: r.avatar }
-  return '<div class="ri" data-post="' + escH(r.uri) + '" style="--i:' + i + '"><div class="rh">' + dotH(r.avatar) + '<span class="n">' + escH(r.name) + '</span><span class="h">' + escH(r.time) + '</span></div><div class="txt">' + txtH(r) + '</div></div>'
+  return '<div class="ri" data-post="' + escH(r.uri) + '" style="--i:' + i + '"><div class="rh">' + dotH(r.avatar, r.did) + '<span class="n"' + prof(r.did) + '>' + escH(r.name) + '</span><span class="h">' + escH(r.time) + '</span></div><div class="txt">' + txtH(r) + '</div></div>'
 }
-function thrH(uri){
+function thrH(uri, cls){
   var t = THR[uri], h = t.list.slice(0, t.n).map(riH).join("")
   if (t.n < t.list.length) h += '<button class="ri all" data-mthr="' + escH(uri) + '" style="--i:' + t.n + '">Visa mer</button>'
-  return '<div class="rep">' + h + '</div>'
+  return '<div class="rep' + (cls || "") + '" data-rk="' + escH(uri) + '">' + h + '</div>'
 }
 function fillThread(d){
+  var at = WB && stops()[CUR]
   var cv = (PD[d.uri] && PD[d.uri].convo || []).map(function(r){ return r.uri })
   THR[d.uri] = { list: d.replies.filter(function(r){ return cv.indexOf(r.uri) < 0 }), n: 3 }
   document.querySelectorAll('.p[data-uri="' + d.uri.replace(/"/g, "") + '"] .acc').forEach(function(acc){
     acc.firstChild.innerHTML = thrH(d.uri); acc.dataset.ok = "1"; acc.offsetWidth
     if (acc.parentNode.querySelector(":scope > .rcn.on")) acc.classList.add("open")
   })
+  if (at){ CUR = Math.max(0, stops().indexOf(at)); mark(); ring() }
 }
 function moreThr(uri){
   var t = THR[uri]; if (!t) return
-  var from = t.n; t.n = Math.min(t.list.length, t.n + 5)
-  document.querySelectorAll('.p[data-uri="' + uri.replace(/"/g, "") + '"] .rep').forEach(function(rp){
+  var from = t.n; t.n = Math.min(t.list.length, t.n + 3)
+  document.querySelectorAll('.rep[data-rk="' + uri.replace(/"/g, "") + '"]').forEach(function(rp){
     var b = rp.querySelector("[data-mthr]"); if (b) b.remove()
     var h = t.list.slice(from, t.n).map(function(r, k){ return riH(r, k) }).join("")
     if (t.n < t.list.length) h += '<button class="ri all" data-mthr="' + escH(uri) + '" style="--i:' + (t.n - from) + '">Visa mer</button>'
@@ -107,7 +111,11 @@ function inkOf(c){
 }
 function dotStyle(c){ return "--c:" + c + ";background:" + c + ";color:" + inkOf(c) }
 // Liten profilbild, 20 px. Antalet svar står som text bredvid tiden.
-function dotH(u){ return '<span class="pdw"><i class="av2"' + bg(u) + '></i></span>' }
+function dotH(u, did){ return '<span class="pdw"' + prof(did) + '><i class="av2"' + bg(u) + '></i></span>' }
+function prof(did){ return did ? ' data-profile="' + escH(did) + '"' : "" }
+function know(a){ if (a && a.did && !AU[a.did]) AU[a.did] = { name: a.name, handle: a.handle, avatar: a.avatar } }
+// Delat: den som delade ligger bakom den som skrev, på samma rad. Namnraden är alltid lika hög.
+function twoH(p){ return '<span class="pdw two"><i class="av2"' + bg(p.repostBy.avatar) + prof(p.repostBy.did) + '></i><i class="av2"' + bg(p.avatar) + prof(p.did) + '></i></span>' }
 function avColor(img){
   var c = document.createElement("canvas"); c.width = c.height = 16
   var x = c.getContext("2d"); x.drawImage(img, 0, 0, 16, 16)
@@ -219,7 +227,7 @@ function openProfile(did){
   send("profile:" + did)
   current().el.__refresh = function(){ send("profile:" + did) }
 }
-function setTop(){ var on = STACK.length > 1, cw = on && current().el.__wheel; $("wheel").classList.toggle("gone", on && !cw); $("wheel").classList.toggle("big", (cw && MWM) || (!on && WB)); if (cw && current().el.__wheelDots) current().el.__wheelDots(); else if (!on && STACK.length) ring(); $("reader").style.visibility = on ? "hidden" : ""; $("back").classList.toggle("on", on); document.querySelector(".top").classList.toggle("on", on) }
+function setTop(){ var on = STACK.length > 1, cw = on && current().el.__wheel; $("wheel").classList.toggle("gone", on && !cw); $("wheel").classList.toggle("big", (cw && MWM) || (!on && WB)); if (cw && current().el.__wheelDots) current().el.__wheelDots(); else if (!on && STACK.length) ring(); document.body.classList.toggle("reading", WB && !on); $("back").classList.toggle("on", on); document.querySelector(".top").classList.toggle("on", on) }
 
 // ----- Match: Arsenal, data från ESPN -----
 var MWM = false, WCNT = 0, MSEG = 0, MPORDER = [], SHOTS = [], MORDER = [], MSEL = -1, MPL = "", MPOLL = 0, MBARPOLL = 0
@@ -427,12 +435,13 @@ function secEl(sec){
 }
 function setSection(sec){
   if (sec === SECTION) return
-  CURS[SECTION] = CUR
+  if (WB) unmark()
   var old = SECV[SECTION], nv = secEl(sec)
   old.classList.add("side"); old.classList.remove("peek"); old.style.transform = ""; old.style.transition = ""
   nv.classList.remove("side", "peek", "drag"); nv.style.transform = ""; nv.style.transition = ""
-  SECTION = sec; STACK[0].el = nv; CUR = CURS[sec] || 0
-  if (WB) render(); else ring()
+  SECTION = sec; STACK[0].el = nv; CUR = 0
+  if (WB){ nv.classList.add("room"); CUR = topIdx(); mark() }
+  ring()
 }
 // Fotboll: bara Premier League. Pågående matcher, Arsenal först, statistiken utfälld.
 // Spelas inget: förra omgången, alla matcher utfällda.
@@ -504,7 +513,7 @@ function drawFoot(keep){
   v.innerHTML = !PL ? LDH : PL.list.length ? '<div class="mv">' + PL.list.map(plH).join("") + '</div>' : '<div class="empty">Inga matcher</div>'
   v.scrollTop = keep ? y : 0
   if (!keep) stagger(v)
-  if (SECTION === "fotboll"){ if (!keep) CUR = 0; CUR = Math.min(CUR, Math.max(0, stops().length - 1)); if (WB) render(); else ring() }
+  if (SECTION === "fotboll"){ if (!keep) CUR = 0; CUR = Math.min(CUR, Math.max(0, stops().length - 1)); if (WB && !keep) render(); else { if (WB) mark(); ring() } }
 }
 // Pågående matcher uppdateras var 15:e sekund, och direkt när appen öppnas igen.
 // Spelas inget kollas det varannan minut om något börjat.
@@ -760,7 +769,7 @@ function openMatch(m){
   // Tolv prickar som en klocka, precis som i flödet
   function wheelDots(){
     var w = $("wheel"), dots = w.querySelectorAll(".rd")
-    if (dots.length !== 12){ dots.forEach(function(d){ d.remove() }); for (var i = 0; i < 12; i++){ var a = -Math.PI / 2 + 2 * Math.PI * i / 12, d = document.createElement("span"); d.className = "rd"; d.style.left = (105 + 96 * Math.cos(a) - 2.5) + "px"; d.style.top = (105 + 96 * Math.sin(a) - 2.5) + "px"; w.appendChild(d) } dots = w.querySelectorAll(".rd") }
+    if (dots.length !== 12){ dots.forEach(function(d){ d.remove() }); for (var i = 0; i < 12; i++){ var a = -Math.PI / 2 + 2 * Math.PI * i / 12, d = document.createElement("span"); d.className = "rd"; d.style.left = (105 + 96 * Math.cos(a) - 2.5) + "px"; d.style.top = (105 + 96 * Math.sin(a) - 2.5) + "px"; $("rds").appendChild(d) } dots = w.querySelectorAll(".rd") }
     var at = ((WCNT % 12) + 12) % 12
     dots.forEach(function(d, k){ d.classList.toggle("c", k === at); d.classList.toggle("r", false) })
   }
@@ -782,6 +791,8 @@ function show(d){
   if (d.toast) toast(d.toast)
   // Dolt: inlägget försvinner direkt där det syns
   if (d.hide) document.querySelectorAll('.p[data-uri="' + d.hide.replace(/"/g, "") + '"]').forEach(function(el){ el.remove() })
+  if (d.hide && WB){ CUR = Math.min(CUR, stops().length - 1); render() }
+  if (d.view !== "thread" && !d.more && !d.__cached) pullDone()
   if (d.view === "explore"){ drawExplore(d); return }
   if (d.view === "thread"){ fillThread(d); return }
   if (!d.view){ LOADING = false; return }
@@ -789,7 +800,7 @@ function show(d){
   var v = current().el
   delete v.dataset.wait
   $("knob").style.opacity = ""
-  var sw = $("reader").dataset.swap ? $("reader") : v
+  var sw = v
   if (d.view === "feed" && sw.dataset.swap && !d.more){
     var from = sw.dataset.swap; delete sw.dataset.swap
     sw.classList.add("drag"); sw.style.transform = "translateX(" + (from * 40) + "%)"; sw.style.opacity = "0"
@@ -811,7 +822,7 @@ function show(d){
     if (!d.end) h += '<div class="ld more" data-more="feed"></div>'
     if (d.more){ var m = v.querySelector("[data-more]"); if (m) m.remove(); v.insertAdjacentHTML("beforeend", h) }
     else { v.innerHTML = h || '<div class="empty">Inget i flödet</div>'; v.scrollTop = 0; stagger(v); if (SECTION === "bsky") CUR = 0 }
-    if (SECTION === "bsky"){ if (WB && !d.more) render(); else ring() }
+    if (SECTION === "bsky"){ if (WB && !d.more) render(); else { if (WB) mark(); ring() } }
   } else if (d.view === "post"){
     var h = (d.parents || []).map(function(p){ return postH(p) }).join("") + postH(d.post, true)
     if (d.replies.length) h += '<div class="sec">Svar</div>' + d.replies.map(function(p){ return postH(p) }).join("")
@@ -879,10 +890,10 @@ document.addEventListener("click", function(e){
     if (location.protocol.indexOf("http") === 0){ EXTW = window.open(b.dataset.open, "_blank"); return }
     send("open:" + b.dataset.open); return
   }
+  if ((b = e.target.closest("[data-profile]"))){ openProfile(b.dataset.profile); return }
   // Citat och svar-på fälls ut på plats i stället för att öppna en ny sida
   if ((b = e.target.closest(".q"))){ b.classList.toggle("full"); return }
   if ((b = e.target.closest("[data-mthr]"))){ moreThr(b.dataset.mthr); return }
-  if ((b = e.target.closest("[data-profile]"))){ openProfile(b.dataset.profile); return }
   if ((b = e.target.closest("[data-post]"))){ openPost(b.dataset.post); return }
   if ((b = e.target.closest(".p")) && !b.classList.contains("big")){ if (!b.classList.contains("fb")){ toggleThr(b); return } openPost(b.dataset.uri); return }
 })
@@ -925,24 +936,43 @@ function plopp(){
 }
 // Dra ner i toppen (eller snurra bakåt förbi första inlägget) för att ladda om
 var PULLD = 0, ARMED = false, PV = null, PULLRAW = 0
-function pv(){ return PV || (WB && STACK.length === 1 ? $("reader") : rootV()) }
+function pv(){ return PV || rootV() }
 // Hjulet bakåt förbi toppen: innehållet glider ner trögt, som när man drar med fingret
 function pullDot(raw){ PULLRAW = Math.max(0, raw); pullTo(Math.round(110 * (1 - Math.exp(-PULLRAW / 150))), false) }
 function pullTo(px, dotOnly){
-  var v = pv(), d = $("pull"), arm = px >= 64
-  PULLD = px
-  if (!dotOnly){ v.classList.remove("spring"); if (v !== rootV()) v.style.transition = "none"; v.style.transform = px ? "translateY(" + px + "px)" : "" }
-  d.classList.remove("pop"); d.classList.toggle("sub", STACK.length > 1); d.style.opacity = Math.min(1, px / 64)
-  if (arm !== ARMED){ ARMED = arm; d.classList.toggle("armed", arm); if (arm) tick(.5) }
+  var v = pv(), d = $("pull"), arm = px >= 64, t = Math.min(1, px / 64)
+  PULLD = px; clearTimeout(PT)
+  if (!dotOnly){ v.classList.remove("spring"); v.style.transition = "none"; v.style.transform = px ? "translateY(" + px + "px)" : "" }
+  // Samma som i A Record: en prick växer, delar sig i fyra och snurrar med draget
+  d.className = "drar"; d.style.opacity = Math.min(1, px / 12)
+  d.style.setProperty("--s", Math.min(1, .36 + t * 1.6).toFixed(3))
+  d.style.setProperty("--q", (1 - Math.pow(Math.max(0, (t - .3) / .7), 1.5)).toFixed(3))
+  d.style.setProperty("--r", (px * 2.7).toFixed(1) + "deg")
+  if (arm !== ARMED){ ARMED = arm; if (arm) tick(.5) }
 }
+var PT = 0, PSTART = 0, PSPIN = false
 function pullRelease(){
   var v = pv(), d = $("pull"), go = ARMED, sub = PV && PV !== rootV() ? PV : null
   v.style.transition = ""; v.classList.add("spring"); v.style.transform = ""
   PULLD = 0; ARMED = false; PULLRAW = 0
-  if (go){ plopp(); d.classList.remove("armed"); d.classList.add("pop"); if (!sub) rootV().__drawn = false; if (sub){ if (sub.__refresh) sub.__refresh() } else if (SECTION === "explore") send("explore"); else if (SECTION === "fotboll") loadPL().then(function(){ swrSet("pl", PL); drawFoot(true) }).catch(function(){}); else { LOADING = true; send("feed") } }
-  else { d.classList.remove("armed"); d.style.opacity = 0 }
+  if (go){
+    plopp(); PSPIN = true; PSTART = Date.now(); d.className = "spin"; d.style.setProperty("--q", 0); clearTimeout(PT); PT = setTimeout(pullDone, 9000)
+    if (!sub) rootV().__drawn = false
+    if (sub){ if (sub.__refresh) sub.__refresh() }
+    else if (SECTION === "explore") send("explore")
+    else if (SECTION === "fotboll") loadPL().then(function(){ swrSet("pl", PL); drawFoot(true) }).catch(function(){}).then(pullDone)
+    else { LOADING = true; send("feed") }
+  } else pullHide()
   setTimeout(function(){ v.classList.remove("spring") }, 600)
   return go
+}
+// Klart: de fyra går ihop till en igen och försvinner. Snurrar alltid minst ett helt varv så att det aldrig blinkar till.
+function pullDone(){
+  if (!PSPIN) return
+  PSPIN = false; clearTimeout(PT); PT = setTimeout(pullHide, Math.max(0, 1100 - (Date.now() - PSTART)))
+}
+function pullHide(){
+  var d = $("pull"); d.className = ""; d.style.setProperty("--q", 1); d.style.setProperty("--s", .36); d.style.opacity = 0
 }
 ;(function(){
   var y0 = null, x0 = 0, on = false
@@ -975,45 +1005,68 @@ function pullRelease(){
 // ----- Hjulet: ett hack är ett inlägg. Långa inlägg scrollas först igenom. -----
 var WB = false, CUR = 0, OFF = 0
 function rootV(){ return STACK[0].el }
-// Hjulet stegar också genom svaren under ett utfällt inlägg
-function stops(){ return Array.prototype.slice.call(rootV().querySelectorAll(".p, .caught, .acc.open .ri")) }
-// I hjulläget visas ett inlägg i taget i en egen ruta. Inget glider, det byts direkt.
-function rH(){ return $("wheel").getBoundingClientRect().top - 24 - $("reader").getBoundingClientRect().top }
-function render(){
-  var all = stops(), el = all[CUR], rin = $("rin")
-  // Nästa inlägg ligger under, så det syns genom hjulet
-  var h = "", g = null, n = el && el.classList.contains("fb") ? 12 : 3
-  for (var i = CUR; i < Math.min(all.length, CUR + n); i++){
-    var x = all[i]
-    // Matcher: visa vilken turnering de hör till, som i listan
-    if (x.dataset.grp != null && x.dataset.grp !== g){ g = x.dataset.grp; h += '<div class="sec' + (x.classList.contains("fb") ? " fbs" : "") + '">' + escH(g) + '</div>' }
-    h += x.outerHTML
+// Hjulet stegar också genom svaren: samtalen och de utfällda
+function stops(){ return Array.prototype.slice.call(rootV().querySelectorAll(".p, .caught, .cv .ri:not(.all), .acc.open .ri:not(.all)")) }
+// Listan ligger kvar när hjulet öppnas och stängs. Inget byts ut, så inget kan flytta sig i höjd.
+function edge(){ var v = rootV(); return v.getBoundingClientRect().top + (parseFloat(getComputedStyle(v).paddingTop) || 0) }
+// Där innehållet börjar. I Explorer hör rubriken till första inlägget under den.
+function headOf(el){ var s = el.previousElementSibling; return el.classList.contains("p") && s && s.classList.contains("sec") ? s : null }
+function offOf(el){ var h = headOf(el); if (h) return h.getBoundingClientRect().top - edge(); return el.getBoundingClientRect().top + (parseFloat(getComputedStyle(el).paddingTop) || 0) - edge() }
+// Där inläggets egen del slutar, innan svaren tar vid
+function endOf(el){ var x = el.classList.contains("p") && el.querySelector(":scope > .cv .ri, :scope > .acc.open .ri"); return x ? x.getBoundingClientRect().top : el.getBoundingClientRect().bottom }
+function topIdx(){ var all = stops(), e = edge() + 40, i = 0; while (i < all.length - 1 && endOf(all[i]) <= e) i++; return i }
+// Det översta läses. Högst tre saker till syns under, nedtonade. Resten väntar.
+var MARKED = [], OWN = -1
+function unmark(){ MARKED.forEach(function(x){ x.classList.remove("wn", "wx") }); MARKED = [] }
+function mark(){
+  var all = stops(), el = all[CUR], now = [], nx = all[CUR + 1]; if (!el){ unmark(); return }
+  var lim = el.classList.contains("fb") ? 12 : el.classList.contains("p") && nx && nx.classList.contains("ri") ? 3 : 2
+  for (var i = CUR + 1; i < Math.min(all.length, CUR + 14); i++){
+    var c = i - CUR <= lim ? "wn" : "wx", h = headOf(all[i])
+    now.push([all[i], c]); if (h) now.push([h, c])
   }
-  rin.innerHTML = h
-  // Med hjulet läser man det översta. Allt under tonas ner till grått, bilder i svartvitt.
-  var seen = false
-  Array.prototype.forEach.call(rin.children, function(c){
-    if (c.classList.contains("p") || c.classList.contains("caught")){ if (seen) c.classList.add("dim"); seen = true }
-    else if (seen) c.classList.add("dim")
-  })
-  OFF = 0; rin.style.transform = ""
-  ring()
-  if (CUR >= all.length - 4 && !LOADING){ var m = rootV().querySelector("[data-more]"); if (m){ LOADING = true; send("more") } }
+  var els = now.map(function(x){ return x[0] })
+  MARKED.forEach(function(x){ if (els.indexOf(x) < 0) x.classList.remove("wn", "wx") })
+  now.forEach(function(x){ x[0].classList.toggle("wn", x[1] === "wn"); x[0].classList.toggle("wx", x[1] === "wx") })
+  MARKED = els
+}
+function render(){
+  var all = stops(), el = all[CUR], v = rootV()
+  if (el){ v.scrollTop += offOf(el); OWN = v.scrollTop }
+  mark(); ring()
+  if (CUR >= all.length - 4 && !LOADING){ var m = v.querySelector("[data-more]"); if (m){ LOADING = true; send("more") } }
 }
 function goTo(i){ CUR = Math.max(0, Math.min(stops().length - 1, i)); render() }
+// Långa inlägg kan man rulla med fingret medan hjulet är öppet. Hjulet fortsätter därifrån.
+var SRAF = 0
+document.addEventListener("scroll", function(e){
+  var v = e.target; if (STACK.length !== 1 || v !== rootV()) return
+  if (!WB){ if (v.classList.contains("room")) unroom(v); return }
+  if (Math.abs(v.scrollTop - OWN) < 2 || SRAF) return
+  SRAF = requestAnimationFrame(function(){ SRAF = 0; if (!WB) return; var i = topIdx(); if (i !== CUR){ CUR = i; mark(); ring() } })
+}, true)
+// Plats under sista inlägget så att det når toppen. Tas bort först när det inte märks.
+function unroom(v){
+  var y = v.scrollTop, full = v.scrollHeight, p = parseFloat(getComputedStyle(v).paddingBottom)
+  // 150 räcker alltid för den vanliga bottenmarginalen
+  if (y + v.clientHeight <= full - p + 110) v.classList.remove("room")
+}
 function step(dir){
   var all = stops(); if (!all[CUR]) return
-  // Ett klick är alltid ett inlägg
+  // Ett klick är alltid ett inlägg eller ett svar
   if (dir > 0){
-    if (PULLD){ pullDot(PULLRAW - 24); tick(.15); return }
     if (CUR + 1 >= all.length) return
     goTo(CUR + 1)
   } else {
-    if (CUR === 0){ if (!LOADING){ pullDot(PULLRAW + 24); tick(.15) } return }
-    goTo(CUR - 1)
+    if (offOf(all[CUR]) < -8) goTo(CUR)   // mitt i ett inlägg: först till dess början
+    else if (CUR === 0) return
+    else goTo(CUR - 1)
   }
   tick(all[CUR].classList.contains("caught") ? .7 : .35)
 }
+// I ändarna blir hjulet trögt: prickarna vrids med allt mindre och fjädrar tillbaka när man släpper
+var TW = 0
+function twist(deg){ TW = deg; var s = $("rds").style; s.transition = deg ? "none" : ""; s.rotate = (Math.sign(deg) * 46 * (1 - Math.exp(-Math.abs(deg) / 130))).toFixed(2) + "deg" }
 function ring(){
   var w = $("wheel"), all = stops(), ci = -1
   all.forEach(function(el, k){ if (ci < 0 && el.classList.contains("caught")) ci = k })
@@ -1026,7 +1079,7 @@ function ring(){
     for (var i = 0; i < nd; i++){
       var a = -Math.PI / 2 + 2 * Math.PI * i / nd, d = document.createElement("span")
       d.className = "rd"; d.style.left = (105 + 96 * Math.cos(a) - 2.5) + "px"; d.style.top = (105 + 96 * Math.sin(a) - 2.5) + "px"
-      w.appendChild(d)
+      $("rds").appendChild(d)
     }
     dots = w.querySelectorAll(".rd")
   }
@@ -1041,21 +1094,38 @@ function ring(){
 }
 function wheelOpen(){
   if (STACK.length > 1) return
-  var v = rootV(), all = stops(), st = v.scrollTop + (parseFloat(getComputedStyle(v).paddingTop) || 0), i = 0
-  while (i < all.length - 1 && all[i].offsetTop + all[i].offsetHeight <= st + 8) i++
-  WB = true; CUR = i
+  var v = rootV()
+  WB = true; v.classList.add("room"); CUR = topIdx(); OWN = v.scrollTop
   $("wheel").classList.add("big"); document.body.classList.add("reading")
-  render()
+  mark(); ring()
 }
 function wheelClose(){
-  var el = stops()[CUR], v = rootV()
+  var v = rootV()
   WB = false; $("wheel").classList.remove("big"); document.body.classList.remove("reading")
-  if (el) v.scrollTop = el.offsetTop - (parseFloat(getComputedStyle(v).paddingTop) || 0)
+  unmark(); unroom(v)
 }
+// Tryck en bit utanför hjulet: det krymper, och trycket går inte vidare till inlägget under.
+;(function(){
+  var s = null
+  document.addEventListener("touchstart", function(e){
+    s = null
+    if (!WB || STACK.length > 1 || e.touches.length > 1 || e.target.closest("#wheel,#topbtn,#note,#lb,#login") || $("sheet").classList.contains("open")) return
+    var t = e.touches[0]; s = { x: t.clientX, y: t.clientY, t: Date.now() }
+  }, {passive:true})
+  document.addEventListener("touchmove", function(e){ if (s && Math.hypot(e.touches[0].clientX - s.x, e.touches[0].clientY - s.y) > 10) s = null }, {passive:true})
+  document.addEventListener("touchend", function(e){
+    if (!s) return
+    var q = s, r = $("wheel").getBoundingClientRect(); s = null
+    if (justHeld || Date.now() - q.t > 440) return
+    e.preventDefault()
+    if (Math.hypot(q.x - (r.left + r.width / 2), q.y - (r.top + r.height / 2)) < r.width / 2 + 44) return   // för nära, troligen en miss
+    wheelClose(); tick(.2)
+  }, {passive:false})
+})()
 // Till toppen: tryck högst upp vid klockan, som i andra iPhone-appar
 function toTop(){
   if (STACK.length > 1) { var v = current().el; v.scrollTo({ top: 0, behavior: "smooth" }); return }
-  if (WB) { if (CUR) { goTo(0); tick(.35) } return }
+  if (WB) { if (CUR || rootV().scrollTop > 1) { goTo(0); tick(.35) } return }
   rootV().scrollTo({ top: 0, behavior: "smooth" })
 }
 
@@ -1074,7 +1144,7 @@ function toTop(){
     else if (onKnob) ht2 = setTimeout(function(){
       held = true
       var k = $("knob"); k.classList.remove("down"); k.classList.remove("fire"); k.offsetWidth; k.classList.add("fire")
-      if (CUR) { CUR = 0; render() }
+      goTo(0)
       tick(.6)
     }, 450)
   }, {passive:false})
@@ -1086,17 +1156,21 @@ function toTop(){
     if (d > 180) d -= 360; if (d < -180) d += 360
     a0 = a; moved += Math.abs(d)
     if (moved > 8){ clearTimeout(ht2); $("knob").classList.remove("down") }
-    // Förbi toppen: dra följer snurret mjukt i stället för i hack
-    if (!mw && CUR === 0 && !LOADING && (PULLRAW > 0 || (d < 0 && acc + d <= 0))){
-      var r = PULLRAW - d * 1.4
-      if (r <= 0){ pullDot(0); PULLD = 0; acc = Math.max(0, -r / 1.4) } else { pullDot(r); acc = 0 }
-      return
+    // Förbi toppen eller slutet: hjulet blir trögt. Uppe drar man samtidigt fram uppdateringen.
+    if (!mw){
+      var all = stops(), up = CUR === 0 && rootV().scrollTop <= 1, dn = CUR >= all.length - 1 && !rootV().querySelector("[data-more]")
+      if (TW || (up && acc + d <= 0 && d < 0) || (dn && acc + d >= 0 && d > 0)){
+        var tw = TW + d
+        if (TW && tw * TW <= 0){ twist(0); pullTo(0); pullHide(); PULLRAW = 0; acc = tw }
+        else { acc = 0; twist(tw); if (tw < 0 && !LOADING && !PSPIN) pullDot(-tw * 1.4) }
+        return
+      }
     }
     acc += d
     while (acc >= 28){ acc -= 28; mw ? mw(1) : step(1) }
     while (acc <= -28){ acc += 28; mw ? mw(-1) : step(-1) }
   }, {passive:false})
-  w.addEventListener("touchcancel", function(){ clearTimeout(ht2); w.classList.remove("touch"); $("knob").classList.remove("down"); a0 = null })
+  w.addEventListener("touchcancel", function(){ clearTimeout(ht2); w.classList.remove("touch"); $("knob").classList.remove("down"); a0 = null; if (TW){ twist(0); ARMED = false; if (PULLD) pullRelease() } })
   w.addEventListener("touchend", function(e){
     e.preventDefault(); clearTimeout(ht2)
     w.classList.remove("touch"); $("knob").classList.remove("down")
@@ -1107,7 +1181,7 @@ function toTop(){
       a0 = null; return
     }
     if (!WB){ wheelOpen(); tick(.3); return }
-    if (PULLD) pullRelease()
+    if (TW){ twist(0); if (PULLD) pullRelease() }
     else if (onKnob && moved < 8) wheelClose()
     a0 = null
   }, {passive:false})
@@ -1122,7 +1196,7 @@ function toTop(){
   document.addEventListener("touchstart", function(e){
     if ($("sheet").classList.contains("open") || e.target.closest("#wheel")) { lock = "no"; return }
     var t = e.touches[0]; x0 = lx = t.clientX; y0 = t.clientY; lock = null; hist = [[x0, Date.now()]]
-    W = window.innerWidth; top = (WB && STACK.length === 1) ? $("reader") : current().el; under = STACK.length > 1 ? STACK[STACK.length - 2].el : null
+    W = window.innerWidth; top = current().el; under = STACK.length > 1 ? STACK[STACK.length - 2].el : null
   }, {passive:true})
   document.addEventListener("touchmove", function(e){
     if (lock === "no") return
@@ -1144,8 +1218,7 @@ function toTop(){
     } else {
       // Sidan följer fingret, nästa del glider in bredvid. Finns ingen åt det hållet: tungt motstånd.
       var ns = ORDER[ORDER.indexOf(SECTION) + (dx < 0 ? 1 : -1)], x = ns ? dx : dx / 3
-      if (top.id === "reader"){ top.style.transform = "translateX(" + x + "px)"; top.style.opacity = 1 - Math.min(.7, Math.abs(x) / 200) }
-      else {
+      {
         top.style.transform = "translateX(" + x + "px)"
         ORDER.forEach(function(sname){ var e = SECV[sname]; if (e && e !== top && sname !== ns){ e.classList.remove("peek"); e.style.transform = "" } })
         if (ns){ var nb = secEl(ns); nb.classList.add("peek", "drag"); nb.style.transform = "translateX(" + (x + (dx < 0 ? W : -W)) + "px)" }
@@ -1165,18 +1238,7 @@ function toTop(){
       // Svep mellan Fotboll, Bluesky och Explorer: glider ut åt ena hållet, nästa glider in från andra
       var dir = dx > 0 ? 1 : -1, nx = ORDER[ORDER.indexOf(SECTION) - dir], go = (Math.abs(dx) > W * .3 || Math.abs(v) > .4) && nx
       var EZ = "transform .34s cubic-bezier(.2,.8,.2,1)"
-      if (top.id === "reader"){
-        var r = top
-        if (go){
-          r.style.transition = "transform .16s ease-in, opacity .16s"; r.style.transform = "translateX(" + (dir * 40) + "%)"; r.style.opacity = "0"
-          setTimeout(function(){
-            setSection(nx)
-            r.style.transition = "none"; r.style.transform = "translateX(" + (-dir * 40) + "%)"; r.offsetWidth
-            r.style.transition = EZ + ", opacity .3s"; r.style.transform = ""; r.style.opacity = ""
-            setTimeout(function(){ r.style.transition = "" }, 360)
-          }, 160)
-        } else { r.style.transition = EZ + ", opacity .3s"; r.style.transform = ""; r.style.opacity = ""; setTimeout(function(){ r.style.transition = "" }, 360) }
-      } else {
+      {
         var cur = top, ns2 = ORDER[ORDER.indexOf(SECTION) + (dx < 0 ? 1 : -1)], nb = ns2 && SECV[ns2]
         cur.style.transition = EZ; if (nb){ nb.classList.remove("drag"); nb.style.transition = EZ }
         if (go){
