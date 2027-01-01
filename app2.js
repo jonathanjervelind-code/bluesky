@@ -429,7 +429,8 @@ async function run(a) {
     reps.sort((x, y) => fol(y) - fol(x) || (y.likeCount || 0) - (x.likeCount || 0))
     return { view: "thread", uri, total: (t.post && t.post.replyCount) || reps.length, replies: reps.slice(0, 80).map((p) => postOf(p)).filter(Boolean) }
   }
-  if (a.startsWith("share:")) { await sharePost(a.slice(6)); return {} }
+  if (a.startsWith("share:")) return { toast: await sharePost(a.slice(6)) }
+  if (a.startsWith("kopiera:")) return { toast: await copyPost(a.slice(8)) }
   if (a.startsWith("open:")) {
     // Öppnas inne i appen. Stäng med Klar så är du tillbaka i flödet.
     try { await Safari.openInApp(a.slice(5), false) } catch (e) { Safari.open(a.slice(5)) }
@@ -554,12 +555,17 @@ async function savePost(uri) {
   Keychain.set("saved", JSON.stringify(list.slice(0, 500)))
   return "Sparat"
 }
+function linkOf(uri) { const s = savedList().find((x) => savedUri(x) === uri); return POSTS[uri] ? webUrl(POSTS[uri]) : s ? s.url : "" }
 async function sharePost(uri) {
-  const s = savedList().find((x) => savedUri(x) === uri), u = POSTS[uri] ? webUrl(POSTS[uri]) : s && s.url
-  if (!u) return ""
-  try { if (navigator.share) await navigator.share({ url: u }) } catch (e) {}
-  return ""
+  const u = linkOf(uri); if (!u) return "Hittar inte inlägget"
+  if (!navigator.share) return copyPost(uri)
+  try { await navigator.share({ url: u }); return "" } catch (e) { return e && e.name === "AbortError" ? "" : copyPost(uri) }
 }
+async function copyPost(uri) {
+  const u = linkOf(uri); if (!u) return "Hittar inte inlägget"
+  try { await navigator.clipboard.writeText(u); return "Länken är kopierad" } catch (e) { return "Det gick inte att kopiera" }
+}
+  window.__link = linkOf
   window.__saved = (uri) => savedList().some((x) => savedUri(x) === uri)
   window.__savedPosts = savedPosts
 

@@ -928,14 +928,18 @@ document.addEventListener("scroll", function(e){
   }
 }, true)
 
+;["selectstart", "contextmenu"].forEach(function(k){ document.addEventListener(k, function(e){ if (!(e.target.closest && e.target.closest("input"))) e.preventDefault() }) })
 // Håll in ett inlägg: det lyfter, resten blir oskarpt, valen ligger direkt under
-function lift(p){
+function lift(p, dela){
+  var ms = window.getSelection && getSelection(); if (ms && ms.removeAllRanges) ms.removeAllRanges()
   HELD = p.dataset.uri; var H = innerHeight, b = $("sheet").firstElementChild
   Array.prototype.forEach.call(current().el.querySelectorAll(".p,.sec,.caught,.pe,.prof"), function(x){ if (x === p) return; var r = x.getBoundingClientRect(); if (r.bottom > 0 && r.top < H) x.classList.add("bl") })
   p.classList.add("up"); document.body.classList.add("lyft")
   var y = p.getBoundingClientRect().bottom + 2, mx = H - 110
   b.classList.toggle("bg", y > mx); b.style.top = Math.min(y, mx) + "px"
-  var s = $("sheet").querySelector(".opt"); if (window.__saved){ var k = window.__saved(HELD); s.dataset.o = k ? "unsave" : "save"; s.textContent = k ? "Ta bort" : "Spara" }
+  var k = window.__saved && window.__saved(HELD)
+  b.innerHTML = (dela ? [["share", "Skicka"], ["kopiera", "Kopiera länk"], ["bsky", "Öppna i Bluesky"]] : [k ? ["unsave", "Ta bort"] : ["save", "Spara"], ["share", "Dela"], ["hide", "Dölj sådana här"]])
+    .map(function(x){ return '<button class="opt" data-o="' + x[0] + '">' + x[1] + '</button>' }).join(""); b.offsetWidth
   $("sheet").classList.add("open"); tick(.3)
 }
 function unlift(){ $("sheet").classList.remove("open"); document.body.classList.remove("lyft"); document.querySelectorAll(".bl,.up").forEach(function(x){ x.classList.remove("bl", "up") }) }
@@ -960,7 +964,7 @@ document.addEventListener("click", function(e){
   if ($("sheet").classList.contains("open")){
     var o = e.target.closest("[data-o]")
     unlift()
-    if (o && HELD) send(o.dataset.o + ":" + HELD)
+    if (o && HELD){ if (o.dataset.o === "bsky") extOpen(window.__link(HELD)); else send(o.dataset.o + ":" + HELD) }
     HELD = null
     e.preventDefault(); return
   }
@@ -1196,9 +1200,8 @@ function twist(deg){ if (!deg && CUR === 0) RBAS = 0; TW = deg; rull(RBAS + Math
 function ring(){
   var w = $("wheel"), all = stops(), ci = -1
   all.forEach(function(el, k){ if (ci < 0 && el.classList.contains("caught")) ci = k })
-  // Med en ikapp-gräns: en prick per nytt inlägg (högst 12), antalet ändras inte.
-  // Utan gräns: alltid 12 prickar, som en klocka, och varvet börjar om.
-  var total = ci >= 0 ? ci : 0, nd = ci > 0 ? Math.min(12, ci) : 12
+  // Alltid tolv prickar, som en klocka. Mitten lyser grönt när man är ikapp.
+  var nd = 12
   var dots = w.querySelectorAll(".rd")
   if (dots.length !== nd){
     dots.forEach(function(d){ d.remove() })
@@ -1210,7 +1213,7 @@ function ring(){
     dots = w.querySelectorAll(".rd")
   }
   var done = ci >= 0 && CUR >= ci
-  var at = done ? nd : ci > 0 ? Math.floor(CUR * nd / ci) : CUR % 12
+  var at = CUR % 12
   dots.forEach(function(d, k){
     var was = d.classList.contains("c")
     d.classList.toggle("c", k === at); d.classList.toggle("r", k < at)
@@ -1452,8 +1455,8 @@ var DEL = (function(){
 
 // Svep i sidled. Inne i en sida: åt höger går tillbaka. På ett inlägg: höger sparar, vänster delar. Annars byter man del.
 ;(function(){
-  var x0, y0, lx, lock = null, top, under, W, hist = [], P = null, q = 0, full = false, ic = $("dra")
-  var IS = '<path d="M7.5 5h9v14L12 15.5 7.5 19z"/>', ID = '<path d="M12 14.5V4M8.5 7.5 12 4l3.5 3.5M6.5 11.5V20h11v-8.5"/>'
+  var x0, y0, lx, lock = null, top, under, W, hist = [], P = null, spar = false, q = 0, full = false, ic = $("dra")
+  var IS = '<path d="M7.5 5h9v14L12 15.5 7.5 19z"/>', ID = '<path d="M12 14V4M8.75 7.25 12 4l3.25 3.25"/><path d="M9.25 9.75H7A1.25 1.25 0 0 0 5.75 11v7.25A1.25 1.25 0 0 0 7 19.5h10a1.25 1.25 0 0 0 1.25-1.25V11A1.25 1.25 0 0 0 17 9.75h-2.25"/>'
   document.addEventListener("touchstart", function(e){
     if ($("sheet").classList.contains("open") || e.touches.length > 1 || e.target.closest("#wheel,.pe,input,#note")) { lock = "no"; return }
     var t = e.touches[0]; x0 = lx = t.clientX; y0 = t.clientY; lock = null; hist = [[x0, Date.now()]]
@@ -1475,7 +1478,8 @@ var DEL = (function(){
     var p = P, s = q > 0, u = p.dataset.uri, gor = kor && full
     p.style.transition = "transform .4s cubic-bezier(.3,1.2,.5,1)"; p.style.transform = "translateX(0px)"; ic.style.transition = "opacity .22s,scale .3s,left .4s cubic-bezier(.32,.72,0,1)"; ic.style.opacity = 0; ic.style.scale = gor ? 1.5 : .5; ic.style.left = s ? "24px" : W - 24 + "px"
     setTimeout(function(){ p.style.transition = ""; p.style.transform = "" }, 420); full = false; q = 0
-    if (gor) send((s ? (window.__saved(u) ? "unsave:" : "save:") : "share:") + u)
+    if (gor && s) send((window.__saved(u) ? "unsave:" : "save:") + u)
+    else if (gor) setTimeout(function(){ if (p.isConnected) lift(p, true) }, 260)
   }
   document.addEventListener("touchmove", function(e){
     if (lock === "no") return
@@ -1483,7 +1487,8 @@ var DEL = (function(){
     if (lock === null){
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
       if (Math.abs(dx) <= Math.abs(dy) * 1.2){ lock = "no"; return }
-      lock = under && dx > 0 ? "back" : P ? "dra" : under ? "no" : DEL.start() ? "del" : "no"
+      spar = top.classList.contains("sparat") && P && x0 > 32
+      lock = under && dx > 0 && !spar ? "back" : P ? "dra" : under ? "no" : DEL.start() ? "del" : "no"
       if (lock === "no") return
       if (lock === "back"){ top.classList.add("drag"); under.classList.add("drag") }
       clearTimeout(ht); document.querySelectorAll(".hold").forEach(function(x){ x.classList.remove("hold") })
@@ -1494,7 +1499,7 @@ var DEL = (function(){
     if (lock === "back"){
       var x = Math.max(0, dx)
       top.style.transform = "translateX(" + x + "px)"; under.style.transform = "translateX(" + (-28 + 28 * x / W) + "%)"; under.style.opacity = .35 + .65 * x / W
-    } else if (lock === "dra") dra(under ? Math.min(0, dx) : dx)
+    } else if (lock === "dra") dra(under && !spar ? Math.min(0, dx) : dx)
     else DEL.move(dx)
   }, {passive:false})
   function slut(e){
