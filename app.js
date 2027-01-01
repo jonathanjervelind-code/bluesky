@@ -425,7 +425,8 @@ var SECTION = "bsky", LDH = '<div class="ld"></div>'
 // Ingen rubrik: man sveper mellan delarna
 function secH(){ return "" }
 // Varje del har en egen sida som ligger kvar, så bytet är omedelbart och scrollen sparas
-var SECV = {}, CURS = {}, ORDER = ["fotboll", "bsky", "explore"]
+// Fotboll och Explorer är dolda tills vidare. Ta fram dem igen: ORDER = ["fotboll", "bsky", "explore"]
+var SECV = {}, CURS = {}, ORDER = ["bsky"]
 function hasMoved(sec){ var v = SECV[sec]; return !!v && (v.scrollTop > 10 || (SECTION === sec && WB && CUR > 0)) }
 // Senast hämtade läget sparas i telefonen och visas direkt nästa gång. Nytt hämtas i bakgrunden.
 function swrGet(k){ try { var x = localStorage.getItem("swr:" + k); return x ? JSON.parse(x) : null } catch (e) { return null } }
@@ -1344,7 +1345,7 @@ function toTop(){
   w.addEventListener("touchmove", function(e){
     e.preventDefault()
     var mw = STACK.length > 1 && MWM && current().el.__wheel
-    if (!WB && STACK.length === 1 && a0 !== null && !held){
+    if (ORDER.length > 1 && !WB && STACK.length === 1 && a0 !== null && !held){
       // Dra det lilla hjulet åt sidan: nästa del glider in. Hjulet följer med en bit.
       var tx = e.touches[0].clientX, dx = tx - sx
       if (!sid){ if (Math.abs(dx) < 8) return; clearTimeout(ht2); if (!DEL.start()){ a0 = null; return } sid = true; sx = tx; dx = 0; w.classList.add("sid") }
@@ -1488,7 +1489,7 @@ var DEL = (function(){
   var top, W, x = 0, EZ = "transform .34s cubic-bezier(.2,.8,.2,1)", busy = false
   function nxt(d){ return ORDER[ORDER.indexOf(SECTION) + (d < 0 ? 1 : -1)] }
   return {
-    start: function(){ if (busy) return false; top = current().el; W = innerWidth; x = 0; top.classList.add("drag"); return true },
+    start: function(){ if (busy || ORDER.length < 2) return false; top = current().el; W = innerWidth; x = 0; top.classList.add("drag"); return true },
     move: function(dx){
       var ns = nxt(dx); x = ns ? Math.max(-W, Math.min(W, dx)) : dx / 3
       top.style.transform = "translateX(" + x + "px)"
@@ -1568,4 +1569,4 @@ STACK.push({ el: (function(){ var v = document.createElement("div"); v.className
 SECV.bsky = STACK[0].el
 ;(function(){ var c = swrGet("feed"); if (c && c.posts && c.posts.length){ c.__cached = true; c.more = false; show(c) } })()
 // Sidorna byggs när appen är i ro, så att starten inte hackar
-;(window.requestIdleCallback || function(f){ setTimeout(f, 1800) })(function(){ secEl("fotboll"); setTimeout(function(){ secEl("explore") }, 400) }, { timeout: 3000 })
+;(window.requestIdleCallback || function(f){ setTimeout(f, 1800) })(function(){ if (ORDER.length < 2) return; secEl("fotboll"); setTimeout(function(){ secEl("explore") }, 400) }, { timeout: 3000 })
